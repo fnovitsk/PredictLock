@@ -1,0 +1,38 @@
+# PredictLock
+
+A local web app that predicts Deadlock match outcomes and shows how win probability shifts between Hidden King and Archmother over a match. It can replay a finished match, follow a live match by ID, or follow your own current game on a second monitor. Data comes from the community [deadlock-api](https://api.deadlock-api.com/docs).
+
+## Setup
+
+Requires Python 3.12. From the `backend` folder:
+
+```powershell
+py -3.12 -m venv .venv
+```
+```powershell
+.venv\Scripts\python -m pip install -e ".[dev,notebooks]"
+```
+
+Copy `.env.example` to `.env`. `DEADLOCK_API_KEY` is optional: no endpoint the app uses requires a key.
+
+## Checks
+
+From the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+```powershell
+.venv\Scripts\ruff check .
+```
+```powershell
+.venv\Scripts\ruff format --check .
+```
+
+## Notebooks
+
+Exploration notebooks live in `notebooks/`. From the project root:
+
+```powershell
+backend\.venv\Scripts\jupyter lab notebooks
+```
