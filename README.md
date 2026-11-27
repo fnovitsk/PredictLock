@@ -31,7 +31,13 @@ From the `backend` folder:
 
 ## Notebooks
 
-Exploration notebooks live in `notebooks/`. From the project root:
+Exploration notebooks live in `notebooks/` and use a kernel named `predictlock`. Register it once, inside the venv only, from the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m ipykernel install --sys-prefix --name predictlock --display-name "PredictLock (3.12)"
+```
+
+Then, from the project root:
 
 ```powershell
 backend\.venv\Scripts\jupyter lab notebooks
