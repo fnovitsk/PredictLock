@@ -29,6 +29,25 @@ From the `backend` folder:
 .venv\Scripts\ruff format --check .
 ```
 
+## Ingestion
+
+Downloads standard matches from deadlock-api into `data/` and converts them to parquet tables. From the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m predictlock.ingest download --target 10000
+```
+
+The window starts at the latest big patch, or at `--since YYYY-MM-DD` (UTC). It ends 12 hours ago and is split into slices (`--slice-hours`, 1 by default). Re-running the same command resumes an interrupted download.
+
+```powershell
+.venv\Scripts\python -m predictlock.ingest status
+```
+```powershell
+.venv\Scripts\python -m predictlock.ingest reparse
+```
+
+`status` shows the plan and row counts. `reparse` rebuilds every parquet table from the raw files in `data/raw/`.
+
 ## Notebooks
 
 Exploration notebooks live in `notebooks/` and use a kernel named `predictlock`. Register it once, inside the venv only, from the `backend` folder:

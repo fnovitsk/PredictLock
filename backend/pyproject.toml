@@ -10,6 +10,8 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "httpx",
+    "pandas",
+    "pyarrow",
 ]
 
 [project.optional-dependencies]
@@ -19,8 +21,6 @@ dev = [
 ]
 notebooks = [
     "jupyterlab",
-    "pandas",
-    "pyarrow",
 ]
 
 [tool.hatch.build.targets.wheel]
