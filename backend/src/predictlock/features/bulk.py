@@ -28,15 +28,24 @@ class BulkTables:
     mid_boss: pd.DataFrame
 
 
+EVENT_FIELDS = (*dict.fromkeys(OBJECTIVE_FIELDS.values()), StateField.MID_BOSS_CLAIMS, StateField.ALIVE)
+EVENT_STATE_COLUMNS = [state_column(team, field) for team in Team for field in EVENT_FIELDS]
+
+
 def bulk_states(tables: BulkTables) -> pd.DataFrame:
     snapshots = _snapshot_totals(tables)
-    counts = _counts_at(_timed_events(tables), snapshots[KEY], _event_labels())
-    states = snapshots.merge(counts, on=KEY).merge(_team_sizes(tables.players), on="match_id", how="left")
+    states = snapshots.merge(event_states(tables, snapshots[KEY]), on=KEY)
+    return states[["match_id", *STATE_COLUMNS]].sort_values(KEY).reset_index(drop=True)
+
+
+def event_states(tables: BulkTables, times: pd.DataFrame) -> pd.DataFrame:
+    counts = _counts_at(_timed_events(tables), times[KEY], _event_labels())
+    states = counts.merge(_team_sizes(tables.players), on="match_id", how="left")
     for team in Team:
         states[state_column(team, StateField.ALIVE)] = (
             states[_size_label(team)] - states[_deaths_label(team)] + states[_respawns_label(team)]
         )
-    return states[["match_id", *STATE_COLUMNS]].sort_values(KEY).reset_index(drop=True)
+    return states[[*KEY, *EVENT_STATE_COLUMNS]].sort_values(KEY).reset_index(drop=True)
 
 
 def _snapshot_totals(tables: BulkTables) -> pd.DataFrame:

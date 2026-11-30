@@ -1,3 +1,4 @@
+import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,7 +22,9 @@ FULL_MATCH_INCLUDES = (
     "player_death_details",
 )
 RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
+NOT_FOUND = 404
 READ_COST_HEADER = "x-ch-read-compressed-bytes"
+METADATA_PATH = "/v1/matches/metadata"
 
 
 @dataclass(frozen=True)
@@ -99,12 +102,20 @@ class DeadlockApiClient:
         return self._budget.spent_mb()
 
     def fetch_matches(self, query: MatchQuery) -> MatchBatch:
-        self._budget.wait_for_room()
-        response = self._get("/v1/matches/metadata", query.to_params())
-        read_bytes = int(response.headers.get(READ_COST_HEADER, "0"))
-        self._budget.charge(read_bytes)
-        lines = [line for line in response.content.splitlines() if line.strip()]
-        return MatchBatch(lines=lines, read_compressed_bytes=read_bytes)
+        return self._fetch_metadata(query.to_params())
+
+    def fetch_match(self, match_id: int) -> bytes | None:
+        params = {
+            "game_mode": "normal",
+            "match_mode": "ranked,unranked",
+            **_by_id_params(match_id, FULL_MATCH_INCLUDES),
+        }
+        lines = self._fetch_metadata(params, missing_ok=True).lines
+        return lines[0] if lines else None
+
+    def match_game_mode(self, match_id: int) -> str | None:
+        lines = self._fetch_metadata(_by_id_params(match_id, ("info",)), missing_ok=True).lines
+        return json.loads(lines[0])["game_mode"] if lines else None
 
     def big_patch_days(self) -> list[datetime]:
         days = self._get("/v1/patches/big-days").json()
@@ -113,7 +124,19 @@ class DeadlockApiClient:
     def recent_patches(self) -> list[PatchNote]:
         return [_patch_note(item) for item in self._get("/v2/patches").json()]
 
-    def _get(self, path: str, params: dict[str, str | int] | None = None) -> httpx.Response:
+    def _fetch_metadata(self, params: dict[str, str | int], missing_ok: bool = False) -> MatchBatch:
+        self._budget.wait_for_room()
+        response = self._get(METADATA_PATH, params, accepted=frozenset({NOT_FOUND}) if missing_ok else frozenset())
+        read_bytes = int(response.headers.get(READ_COST_HEADER, "0"))
+        self._budget.charge(read_bytes)
+        if response.status_code == NOT_FOUND:
+            return MatchBatch(lines=[], read_compressed_bytes=read_bytes)
+        lines = [line for line in response.content.splitlines() if line.strip()]
+        return MatchBatch(lines=lines, read_compressed_bytes=read_bytes)
+
+    def _get(
+        self, path: str, params: dict[str, str | int] | None = None, accepted: frozenset[int] = frozenset()
+    ) -> httpx.Response:
         attempt = 1
         while True:
             try:
@@ -124,12 +147,21 @@ class DeadlockApiClient:
                 self._sleep(_backoff_s(attempt))
                 attempt += 1
                 continue
-            if response.status_code == 200:
+            if response.status_code == 200 or response.status_code in accepted:
                 return response
             if response.status_code not in RETRYABLE_STATUSES or attempt >= self._max_attempts:
                 raise ApiRequestError(path, response.status_code, response.text)
             self._sleep(_retry_delay_s(response, attempt))
             attempt += 1
+
+
+def _by_id_params(match_id: int, includes: tuple[str, ...]) -> dict[str, str | int]:
+    return {
+        "match_ids": match_id,
+        "limit": 1,
+        "format": "ndjson",
+        **{f"include_{name}": "true" for name in includes},
+    }
 
 
 def _patch_note(item: dict[str, Any]) -> PatchNote:

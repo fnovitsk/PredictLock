@@ -1,0 +1,13 @@
+export function formatClock(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds))
+  const minutes = Math.floor(whole / 60)
+  return `${String(minutes)}:${String(whole % 60).padStart(2, '0')}`
+}
+
+export function formatPercent(share: number): string {
+  return `${(share * 100).toFixed(0)}%`
+}
+
+export function formatStartTime(isoTime: string): string {
+  return new Date(isoTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
