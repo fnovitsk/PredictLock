@@ -12,6 +12,8 @@ dependencies = [
     "httpx",
     "pandas",
     "pyarrow",
+    "scikit-learn>=1.6",
+    "lightgbm",
 ]
 
 [project.optional-dependencies]
@@ -21,6 +23,7 @@ dev = [
 ]
 notebooks = [
     "jupyterlab",
+    "matplotlib",
 ]
 
 [tool.hatch.build.targets.wheel]
