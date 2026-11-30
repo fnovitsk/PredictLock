@@ -1,0 +1,423 @@
+data: {"kind":"walker","tick":55185,"entity":1763,"delta":"create","team":3,"lane":1,"life_state":0,"health":8212}
+
+data: {"kind":"walker","tick":55185,"entity":1765,"delta":"create","team":2,"lane":6,"life_state":0,"health":6000}
+
+data: {"kind":"walker","tick":55185,"entity":1766,"delta":"create","team":2,"lane":1,"life_state":0,"health":5644}
+
+data: {"kind":"walker","tick":55185,"entity":1767,"delta":"create","team":2,"lane":4,"life_state":0,"health":5895}
+
+data: {"kind":"walker","tick":55185,"entity":1768,"delta":"create","team":3,"lane":4,"life_state":0,"health":8369}
+
+data: {"kind":"walker","tick":55186,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5644}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1784,"delta":"create","team":2,"lane":4,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1785,"delta":"create","team":2,"lane":4,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1786,"delta":"create","team":2,"lane":6,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1787,"delta":"create","team":2,"lane":6,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1788,"delta":"create","team":2,"lane":1,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1789,"delta":"create","team":2,"lane":1,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1790,"delta":"create","team":3,"lane":4,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1791,"delta":"create","team":3,"lane":4,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1792,"delta":"create","team":3,"lane":1,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1793,"delta":"create","team":3,"lane":1,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1844,"delta":"create","team":3,"lane":6,"life_state":0,"health":4000}
+
+data: {"kind":"base_guardian","tick":55185,"entity":1845,"delta":"create","team":3,"lane":6,"life_state":0,"health":4000}
+
+data: {"kind":"patron","tick":55185,"entity":1758,"delta":"create","team":3,"lane":0,"life_state":0,"health":12000}
+
+data: {"kind":"patron","tick":55185,"entity":1759,"delta":"create","team":2,"lane":0,"life_state":0,"health":12000}
+
+data: {"kind":"patron","tick":55186,"entity":1758,"delta":"update","team":3,"lane":0,"life_state":0,"health":12000}
+
+data: {"kind":"patron","tick":55186,"entity":1759,"delta":"update","team":2,"lane":0,"life_state":0,"health":12000}
+
+data: {"kind":"guardian","tick":55185,"entity":2812,"delta":"create","team":2,"lane":6,"life_state":0,"health":3753}
+
+data: {"kind":"team","tick":55185,"entity":54,"delta":"create","team":0,"bosses_alive":0,"score":0}
+
+data: {"kind":"team","tick":55185,"entity":55,"delta":"create","team":1,"bosses_alive":0,"score":0}
+
+data: {"kind":"team","tick":55185,"entity":56,"delta":"create","team":2,"bosses_alive":13,"score":26}
+
+data: {"kind":"team","tick":55185,"entity":57,"delta":"create","team":3,"bosses_alive":11,"score":11}
+
+data: {"kind":"team","tick":55185,"entity":58,"delta":"create","team":4,"bosses_alive":0,"score":0}
+
+data: {"kind":"team","tick":55187,"entity":55,"delta":"update","team":1,"bosses_alive":0,"score":0}
+
+data: {"kind":"team","tick":55187,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":26}
+
+data: {"kind":"team","tick":55187,"entity":57,"delta":"update","team":3,"bosses_alive":11,"score":11}
+
+data: {"kind":"walker","tick":56187,"entity":1768,"delta":"update","team":3,"lane":4,"life_state":0,"health":8369}
+
+data: {"kind":"guardian","tick":56771,"entity":2812,"delta":"update","team":2,"lane":6,"life_state":0,"health":3753}
+
+data: {"kind":"walker","tick":57044,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":8212}
+
+data: {"kind":"walker","tick":57210,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":8146}
+
+data: {"kind":"walker","tick":57242,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":8091}
+
+data: {"kind":"walker","tick":57305,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":8024}
+
+data: {"kind":"walker","tick":57323,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7976}
+
+data: {"kind":"team","tick":57377,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":27}
+
+data: {"kind":"walker","tick":57412,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7929}
+
+data: {"kind":"walker","tick":57476,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7881}
+
+data: {"kind":"walker","tick":57541,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7833}
+
+data: {"kind":"walker","tick":57609,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7785}
+
+data: {"kind":"walker","tick":57674,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7736}
+
+data: {"kind":"team","tick":57761,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":28}
+
+data: {"kind":"walker","tick":57939,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7690}
+
+data: {"kind":"walker","tick":58005,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7643}
+
+data: {"kind":"walker","tick":58071,"entity":1763,"delta":"update","team":3,"lane":1,"life_state":0,"health":7597}
+
+data: {"kind":"walker","tick":58295,"entity":1767,"delta":"update","team":2,"lane":4,"life_state":0,"health":5895}
+
+data: {"kind":"walker","tick":58518,"entity":1767,"delta":"update","team":2,"lane":4,"life_state":0,"health":5828}
+
+data: {"kind":"team","tick":58888,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":29}
+
+data: {"kind":"team","tick":59422,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":30}
+
+data: {"kind":"team","tick":59461,"entity":56,"delta":"update","team":2,"bosses_alive":13,"score":31}
+
+data: {"kind":"walker","tick":60968,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5574}
+
+data: {"kind":"walker","tick":60974,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5561}
+
+data: {"kind":"walker","tick":60981,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5547}
+
+data: {"kind":"walker","tick":60987,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5533}
+
+data: {"kind":"walker","tick":60993,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5519}
+
+data: {"kind":"walker","tick":60997,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5463}
+
+data: {"kind":"walker","tick":60999,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5097}
+
+data: {"kind":"walker","tick":61000,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5083}
+
+data: {"kind":"walker","tick":61006,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5069}
+
+data: {"kind":"walker","tick":61013,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5055}
+
+data: {"kind":"walker","tick":61019,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5040}
+
+data: {"kind":"walker","tick":61025,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":5024}
+
+data: {"kind":"walker","tick":61027,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4969}
+
+data: {"kind":"walker","tick":61031,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4914}
+
+data: {"kind":"walker","tick":61032,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4898}
+
+data: {"kind":"walker","tick":61038,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4883}
+
+data: {"kind":"walker","tick":61045,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4867}
+
+data: {"kind":"walker","tick":61051,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4852}
+
+data: {"kind":"walker","tick":61056,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4796}
+
+data: {"kind":"walker","tick":61057,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4780}
+
+data: {"kind":"walker","tick":61063,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4725}
+
+data: {"kind":"walker","tick":61064,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4710}
+
+data: {"kind":"walker","tick":61070,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4694}
+
+data: {"kind":"walker","tick":61077,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4679}
+
+data: {"kind":"walker","tick":61078,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4572}
+
+data: {"kind":"walker","tick":61083,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4556}
+
+data: {"kind":"walker","tick":61089,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4539}
+
+data: {"kind":"walker","tick":61091,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4489}
+
+data: {"kind":"walker","tick":61095,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4430}
+
+data: {"kind":"walker","tick":61096,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4414}
+
+data: {"kind":"walker","tick":61102,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4397}
+
+data: {"kind":"walker","tick":61109,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4380}
+
+data: {"kind":"walker","tick":61115,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4364}
+
+data: {"kind":"walker","tick":61120,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4307}
+
+data: {"kind":"walker","tick":61121,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4290}
+
+data: {"kind":"walker","tick":61127,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4232}
+
+data: {"kind":"walker","tick":61128,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4215}
+
+data: {"kind":"walker","tick":61134,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4198}
+
+data: {"kind":"walker","tick":61141,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4182}
+
+data: {"kind":"walker","tick":61147,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4165}
+
+data: {"kind":"walker","tick":61149,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4105}
+
+data: {"kind":"walker","tick":61153,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4089}
+
+data: {"kind":"walker","tick":61159,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4030}
+
+data: {"kind":"walker","tick":61160,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":4013}
+
+data: {"kind":"walker","tick":61166,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3997}
+
+data: {"kind":"walker","tick":61173,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3980}
+
+data: {"kind":"walker","tick":61178,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3920}
+
+data: {"kind":"walker","tick":61179,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3904}
+
+data: {"kind":"walker","tick":61185,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3887}
+
+data: {"kind":"walker","tick":61191,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3828}
+
+data: {"kind":"walker","tick":61192,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3812}
+
+data: {"kind":"walker","tick":61198,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3795}
+
+data: {"kind":"walker","tick":61205,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3778}
+
+data: {"kind":"walker","tick":61208,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3719}
+
+data: {"kind":"walker","tick":61211,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3702}
+
+data: {"kind":"walker","tick":61217,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3685}
+
+data: {"kind":"guardian","tick":61178,"entity":2812,"delta":"update","team":2,"lane":6,"life_state":0,"health":3722}
+
+data: {"kind":"walker","tick":61223,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3626}
+
+data: {"kind":"walker","tick":61224,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3610}
+
+data: {"kind":"walker","tick":61230,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3593}
+
+data: {"kind":"walker","tick":61237,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3517}
+
+data: {"kind":"walker","tick":61243,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3500}
+
+data: {"kind":"walker","tick":61249,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3483}
+
+data: {"kind":"walker","tick":61255,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3424}
+
+data: {"kind":"walker","tick":61256,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3408}
+
+data: {"kind":"walker","tick":61262,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3391}
+
+data: {"kind":"walker","tick":61269,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3375}
+
+data: {"kind":"walker","tick":61275,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3358}
+
+data: {"kind":"walker","tick":61281,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3341}
+
+data: {"kind":"walker","tick":61287,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3282}
+
+data: {"kind":"walker","tick":61319,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3223}
+
+data: {"kind":"guardian","tick":61244,"entity":2812,"delta":"update","team":2,"lane":6,"life_state":0,"health":3690}
+
+data: {"kind":"guardian","tick":61249,"entity":2812,"delta":"update","team":2,"lane":6,"life_state":0,"health":3658}
+
+data: {"kind":"walker","tick":61351,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3164}
+
+data: {"kind":"walker","tick":61383,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3105}
+
+data: {"kind":"walker","tick":61415,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":3046}
+
+data: {"kind":"walker","tick":61440,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2621}
+
+data: {"kind":"walker","tick":61462,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2561}
+
+data: {"kind":"walker","tick":61467,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2545}
+
+data: {"kind":"walker","tick":61472,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2481}
+
+data: {"kind":"walker","tick":61473,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2464}
+
+data: {"kind":"walker","tick":61480,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2448}
+
+data: {"kind":"walker","tick":61486,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2431}
+
+data: {"kind":"walker","tick":61492,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2414}
+
+data: {"kind":"walker","tick":61499,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2398}
+
+data: {"kind":"walker","tick":61504,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2334}
+
+data: {"kind":"walker","tick":61505,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2317}
+
+data: {"kind":"walker","tick":61512,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2301}
+
+data: {"kind":"walker","tick":61518,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2284}
+
+data: {"kind":"walker","tick":61524,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2267}
+
+data: {"kind":"walker","tick":61531,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2251}
+
+data: {"kind":"walker","tick":61536,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2187}
+
+data: {"kind":"walker","tick":61537,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2170}
+
+data: {"kind":"walker","tick":61544,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2094}
+
+data: {"kind":"walker","tick":61550,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2077}
+
+data: {"kind":"walker","tick":61556,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2060}
+
+data: {"kind":"walker","tick":61563,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":2044}
+
+data: {"kind":"walker","tick":61568,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1980}
+
+data: {"kind":"walker","tick":61569,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1963}
+
+data: {"kind":"walker","tick":61576,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1946}
+
+data: {"kind":"walker","tick":61582,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1930}
+
+data: {"kind":"walker","tick":61588,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1913}
+
+data: {"kind":"walker","tick":61595,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1896}
+
+data: {"kind":"walker","tick":61600,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1833}
+
+data: {"kind":"walker","tick":61601,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1816}
+
+data: {"kind":"walker","tick":61608,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1799}
+
+data: {"kind":"walker","tick":61614,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1783}
+
+data: {"kind":"walker","tick":61620,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1766}
+
+data: {"kind":"walker","tick":61627,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1749}
+
+data: {"kind":"walker","tick":61632,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1685}
+
+data: {"kind":"walker","tick":61633,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1669}
+
+data: {"kind":"walker","tick":61640,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1652}
+
+data: {"kind":"walker","tick":61646,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1635}
+
+data: {"kind":"walker","tick":61652,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1619}
+
+data: {"kind":"walker","tick":61659,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1603}
+
+data: {"kind":"walker","tick":61664,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1543}
+
+data: {"kind":"walker","tick":61665,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1529}
+
+data: {"kind":"walker","tick":61672,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1514}
+
+data: {"kind":"walker","tick":61678,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1498}
+
+data: {"kind":"walker","tick":61684,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1483}
+
+data: {"kind":"walker","tick":61691,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1467}
+
+data: {"kind":"walker","tick":61696,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1407}
+
+data: {"kind":"walker","tick":61697,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1392}
+
+data: {"kind":"walker","tick":61704,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1376}
+
+data: {"kind":"walker","tick":61710,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1360}
+
+data: {"kind":"walker","tick":61716,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1345}
+
+data: {"kind":"walker","tick":61723,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1331}
+
+data: {"kind":"walker","tick":61728,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1271}
+
+data: {"kind":"walker","tick":61729,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1257}
+
+data: {"kind":"walker","tick":61736,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1243}
+
+data: {"kind":"walker","tick":61742,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1229}
+
+data: {"kind":"walker","tick":61748,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1215}
+
+data: {"kind":"walker","tick":61755,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1201}
+
+data: {"kind":"walker","tick":61760,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1142}
+
+data: {"kind":"walker","tick":61761,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1128}
+
+data: {"kind":"walker","tick":61768,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1114}
+
+data: {"kind":"walker","tick":61774,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1100}
+
+data: {"kind":"walker","tick":61780,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1086}
+
+data: {"kind":"walker","tick":61792,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":1026}
+
+data: {"kind":"walker","tick":61824,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":966}
+
+data: {"kind":"walker","tick":61856,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":906}
+
+data: {"kind":"team","tick":62029,"entity":57,"delta":"update","team":3,"bosses_alive":11,"score":12}
+
+data: {"kind":"walker","tick":62387,"entity":1767,"delta":"update","team":2,"lane":4,"life_state":0,"health":5776}
+
+data: {"kind":"walker","tick":62400,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":851}
+
+data: {"kind":"walker","tick":62455,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":778}
+
+data: {"kind":"walker","tick":62461,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":727}
+
+data: {"kind":"walker","tick":62483,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":675}
+
+data: {"kind":"walker","tick":62488,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":620}
+
+data: {"kind":"walker","tick":62515,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":545}
+
+data: {"kind":"walker","tick":62528,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":495}
+
+data: {"kind":"walker","tick":62551,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":443}
+
+data: {"kind":"walker","tick":62576,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":387}
+
+data: {"kind":"walker","tick":62586,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":314}
+
+data: {"kind":"walker","tick":62592,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":263}
+
+data: {"kind":"walker","tick":62623,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":214}
+
+data: {"kind":"walker","tick":62651,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":87}
+
+data: {"kind":"walker","tick":62664,"entity":1766,"delta":"update","team":2,"lane":1,"life_state":0,"health":31}
+
+event: end
+data: {}
+

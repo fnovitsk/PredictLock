@@ -1,0 +1,15 @@
+data: {"source":"hero_killed","tick":57377,"team":3,"victim":81,"attacker":87}
+
+data: {"source":"hero_killed","tick":57761,"team":3,"victim":80,"attacker":77}
+
+data: {"source":"hero_killed","tick":58888,"team":3,"victim":93,"attacker":87}
+
+data: {"source":"hero_killed","tick":59422,"team":3,"victim":82,"attacker":88}
+
+data: {"source":"hero_killed","tick":59461,"team":3,"victim":89,"attacker":77}
+
+data: {"source":"hero_killed","tick":62029,"team":2,"victim":92,"attacker":86}
+
+event: end
+data: {}
+
