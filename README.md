@@ -70,6 +70,16 @@ Builds the training dataset from the parquet tables, then trains, compares and s
 
 `list` shows the saved versions and marks the current one with `*`. `promote` makes a version the current model, which is the one the app uses.
 
+## Retraining
+
+One command downloads fresh matches, retrains both models, and offers to promote the better one. From the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m predictlock.retrain
+```
+
+Each run downloads into its own folder, `data/runs/<YYYYMMDD>/`, with the same `--target`, `--since` and `--slice-hours` options as `ingest download`. Re-running on the same day resumes that day's download. The command trains the logistic and LightGBM models and prints their scores next to the baselines and the current model. It promotes the one with the lower test log loss only after you answer `y`. `--yes` promotes without asking.
+
 ## Notebooks
 
 Exploration notebooks live in `notebooks/` and use a kernel named `predictlock`. Register it once, inside the venv only, from the `backend` folder:
