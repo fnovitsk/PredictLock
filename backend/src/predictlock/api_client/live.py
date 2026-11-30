@@ -14,7 +14,7 @@ LIVE_QUERY_PATH = "/v1/matches/demo/live/query"
 NOT_IN_GAME_MARKER = "k_eNotInGame"
 INVALID_QUERY_MARKER = "Invalid query"
 TOO_MANY_REQUESTS = 429
-TEAM_COLUMNS = frozenset({"team", "winning_team"})
+TEAM_COLUMNS = frozenset({"team", "winning_team", "killer_team"})
 ENUM_COLUMNS = frozenset({"game_state", "street_brawl_state"})
 
 
@@ -34,7 +34,7 @@ def _objective_entities(kind: str, table: str) -> str:
 
 
 def _event(source: str, table: str, columns: dict[str, str]) -> str:
-    names = ("team", "objective_class", "mask_bit", "rejuv_event", "victim", "attacker")
+    names = ("team", "objective_class", "mask_bit", "rejuv_event", "killer_team", "victim", "attacker")
     selected = ", ".join(f"CAST({columns.get(name, 'NULL')} AS BIGINT) AS {name}" for name in names)
     return f"SELECT '{source}' AS source, tick, {selected} FROM {table}"
 
@@ -61,7 +61,8 @@ LIVE_QUERIES: dict[LiveQuery, str] = {
     ),
     LiveQuery.RULES: (
         'SELECT tick, "m_pGameRules__m_flGameStartTime" AS game_start, '
-        '"m_pGameRules__m_nTotalPausedTicks" AS paused_ticks, "m_pGameRules__m_bGamePaused" AS paused, '
+        '"m_pGameRules__m_nTotalPausedTicks" AS paused_ticks, "m_pGameRules__m_nPauseStartTick" AS pause_start_tick, '
+        '"m_pGameRules__m_bGamePaused" AS paused, '
         '"m_pGameRules__m_eGameState" AS game_state, "m_pGameRules__m_iWinningTeam" AS winning_team, '
         '"m_pGameRules__m_iMidbossKillCount" AS mid_boss_kills, '
         '"m_pGameRules__m_iAmberRejuvCount" AS hidden_king_rejuv_holders, '
@@ -80,7 +81,11 @@ LIVE_QUERIES: dict[LiveQuery, str] = {
                     "mask_bit": "objective_mask_change",
                 },
             ),
-            _event("rejuv_status", "RejuvStatusEvent", {"team": "user_team", "rejuv_event": "event_type"}),
+            _event(
+                "rejuv_status",
+                "RejuvStatusEvent",
+                {"team": "user_team", "rejuv_event": "event_type", "killer_team": "killing_team"},
+            ),
             _event("game_over", "GameOverEvent", {"team": "winning_team"}),
             _event(
                 "hero_killed",
