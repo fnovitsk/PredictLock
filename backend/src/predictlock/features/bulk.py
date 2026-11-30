@@ -111,8 +111,9 @@ def _events(match_ids: pd.Series, labels: pd.Series, times: pd.Series) -> pd.Dat
 
 
 def _counts_at(events: pd.DataFrame, times: pd.DataFrame, labels: list[str]) -> pd.DataFrame:
-    grid = times.astype({TIME_COLUMN: "int64"}).merge(pd.DataFrame({LABEL: labels}), how="cross")
-    ordered = events.astype({TIME_COLUMN: "int64"}).sort_values(TIME_COLUMN, kind="stable")
+    key_types = {"match_id": "int64", LABEL: "str", TIME_COLUMN: "int64"}
+    grid = times.merge(pd.DataFrame({LABEL: labels}), how="cross").astype(key_types)
+    ordered = events.astype(key_types).sort_values(TIME_COLUMN, kind="stable")
     ordered[COUNT] = ordered.groupby(["match_id", LABEL]).cumcount() + 1
     counted = pd.merge_asof(
         grid.sort_values(TIME_COLUMN, kind="stable"),

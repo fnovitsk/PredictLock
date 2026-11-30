@@ -7,6 +7,7 @@ import pytest
 from predictlock.features.bulk import BulkTables, bulk_states
 from predictlock.features.state import STATE_COLUMNS, StateField, objective_field, state_column
 from predictlock.ingest.parse import parse_matches
+from predictlock.ingest.schemas import TABLES
 from predictlock.teams import Team, opponent
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bulk_matches.json"
@@ -195,3 +196,13 @@ def test_objective_field_maps_lane_numbers_to_tiers() -> None:
     assert objective_field("TitanShieldGenerator2") is StateField.SHRINES
     assert objective_field("Titan") is StateField.PATRON_PHASE_1
     assert objective_field("Core") is None
+
+
+def test_empty_tables_give_an_empty_state_table() -> None:
+    empty = {name: TABLES[name].empty_table().to_pandas() for name in TABLES}
+    states = bulk_states(
+        BulkTables(empty["players"], empty["player_stats"], empty["deaths"], empty["objectives"], empty["mid_boss"])
+    )
+
+    assert states.empty
+    assert list(states.columns) == ["match_id", *STATE_COLUMNS]

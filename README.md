@@ -48,6 +48,28 @@ The window starts at the latest big patch, or at `--since YYYY-MM-DD` (UTC). It 
 
 `status` shows the plan and row counts. `reparse` rebuilds every parquet table from the raw files in `data/raw/`.
 
+## Model
+
+Builds the training dataset from the parquet tables, then trains, compares and saves win-probability models in `models/`. From the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m predictlock.model features
+```
+```powershell
+.venv\Scripts\python -m predictlock.model train --kind logistic
+```
+
+`features` builds the dataset cache in `data/features/` (`--refresh` forces a rebuild). `train --kind logistic|lightgbm` trains on the oldest 70% of matches, then prints the test-set scores next to the baselines and the current model. It saves the model under a new version, but doesn't make it current.
+
+```powershell
+.venv\Scripts\python -m predictlock.model list
+```
+```powershell
+.venv\Scripts\python -m predictlock.model promote <version>
+```
+
+`list` shows the saved versions and marks the current one with `*`. `promote` makes a version the current model, which is the one the app uses.
+
 ## Notebooks
 
 Exploration notebooks live in `notebooks/` and use a kernel named `predictlock`. Register it once, inside the venv only, from the `backend` folder:
