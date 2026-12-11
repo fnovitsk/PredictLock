@@ -45,7 +45,7 @@ export function useTimeline(matchId: number | null): TimelineState {
   return stored.result
 }
 
-function asApiError(error: unknown): ApiError {
+export function asApiError(error: unknown): ApiError {
   if (error instanceof ApiError) {
     return error
   }

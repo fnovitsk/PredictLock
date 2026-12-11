@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
-import { parseMatchId } from '../hooks/useMatchIdFromUrl'
+import { parseMatchId } from '../hooks/useMatchRoute'
 
 interface MatchFormProps {
   initialMatchId: number | null
@@ -33,7 +33,7 @@ export function MatchForm({ initialMatchId, onSubmit }: MatchFormProps) {
         }}
         aria-invalid={invalid}
       />
-      <button type="submit">Replay</button>
+      <button type="submit">Open</button>
       {invalid && <span className="form-error">Enter a match ID: digits only.</span>}
     </form>
   )

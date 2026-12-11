@@ -6,13 +6,21 @@ import type { ChartOption } from './echarts'
 
 const BASELINE = 50
 const LONG_MATCH_S = 3600
+const SHORT_MATCH_S = 900
 const AXIS_TEXT = '#8b9099'
 const GRIDLINE = 'rgba(255, 255, 255, 0.06)'
 const BASELINE_COLOR = 'rgba(255, 255, 255, 0.35)'
 const NEUTRAL = '#9a9a9a'
 const TOOLTIP_BACKGROUND = 'rgba(20, 22, 27, 0.96)'
 
-export function probabilityOption(timeline: Timeline, markers: ChartMarker[]): ChartOption {
+export interface ChartData extends Pick<
+  Timeline,
+  'duration_s' | 'points' | 'objectives' | 'mid_boss'
+> {
+  gapAfterS?: number
+}
+
+export function probabilityOption(timeline: ChartData, markers: ChartMarker[]): ChartOption {
   return {
     animation: false,
     grid: { left: 16, right: 56, top: 28, bottom: 36 },
@@ -20,7 +28,7 @@ export function probabilityOption(timeline: Timeline, markers: ChartMarker[]): C
       type: 'value',
       min: 0,
       max: timeline.duration_s,
-      interval: timeline.duration_s > LONG_MATCH_S ? 600 : 300,
+      interval: axisInterval(timeline.duration_s),
       axisLabel: { color: AXIS_TEXT, formatter: (value: number) => formatClock(value) },
       axisLine: { lineStyle: { color: GRIDLINE } },
       axisTick: { show: false },
@@ -58,10 +66,7 @@ export function probabilityOption(timeline: Timeline, markers: ChartMarker[]): C
     series: [
       {
         type: 'line',
-        data: timeline.points.map((point) => [
-          point.time_s,
-          point.p_hidden_king_win * 100 - BASELINE,
-        ]),
+        data: seriesData(timeline.points, timeline.gapAfterS),
         symbol: 'none',
         lineStyle: { width: 2 },
         areaStyle: { opacity: 0.28 },
@@ -90,6 +95,30 @@ export function probabilityOption(timeline: Timeline, markers: ChartMarker[]): C
       },
     ],
   }
+}
+
+function axisInterval(duration_s: number): number {
+  if (duration_s > LONG_MATCH_S) {
+    return 600
+  }
+  return duration_s > SHORT_MATCH_S ? 300 : 60
+}
+
+function seriesData(points: TimelinePoint[], gapAfterS?: number): [number, number | null][] {
+  const data: [number, number | null][] = []
+  let previous: TimelinePoint | undefined
+  for (const point of points) {
+    if (
+      gapAfterS !== undefined &&
+      previous !== undefined &&
+      point.time_s - previous.time_s > gapAfterS
+    ) {
+      data.push([previous.time_s + 1, null])
+    }
+    data.push([point.time_s, point.p_hidden_king_win * 100 - BASELINE])
+    previous = point
+  }
+  return data
 }
 
 function markerColor(marker: ChartMarker): string {

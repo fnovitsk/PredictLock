@@ -90,6 +90,37 @@ h1 {
   margin: 0 0 4px;
 }
 
+.live-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: #fff;
+  background: #c0392b;
+  border-radius: 3px;
+}
+
+.live-badge-ended {
+  background: #3a3f49;
+}
+
+.replay-offer button {
+  padding: 4px 12px;
+  font: inherit;
+  color: var(--text);
+  background: #2a2f38;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.replay-offer button:hover {
+  background: #343a45;
+}
+
 .note {
   color: #d9b36c;
 }

@@ -2,6 +2,8 @@ import type { ApiError, ApiErrorCode } from '../api'
 
 const TITLES: Record<ApiErrorCode, string> = {
   not_available: 'Not available yet',
+  not_live: 'Not being played',
+  rate_limited: 'Live limit reached',
   not_standard: 'Not a standard match',
   no_model: 'No model promoted',
   upstream: "deadlock-api didn't answer",

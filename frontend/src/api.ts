@@ -31,6 +31,36 @@ export interface Timeline {
   mid_boss: MidBossMarker[]
 }
 
+export type LiveStatus =
+  'connecting' | 'waiting_for_relay' | 'live' | 'reconnecting' | 'ended' | 'failed'
+
+export interface ErrorDetail {
+  error: string
+  message: string
+}
+
+export interface LiveCheck {
+  match_id: number
+  status: LiveStatus
+}
+
+export interface LiveMessage {
+  type: 'snapshot' | 'update'
+  match_id: number
+  model_version: string
+  status: LiveStatus
+  failure: ErrorDetail | null
+  winning_team: Team | null
+  last_data_at: string | null
+  points: TimelinePoint[]
+  objectives: ObjectiveMarker[]
+  mid_boss: MidBossMarker[]
+}
+
+export interface LiveErrorMessage extends ErrorDetail {
+  type: 'error'
+}
+
 export interface ModelInfo {
   version: string
   kind: string
@@ -44,7 +74,14 @@ export interface ModelInfo {
 }
 
 export type ApiErrorCode =
-  'not_available' | 'not_standard' | 'no_model' | 'upstream' | 'invalid' | 'unknown'
+  | 'not_available'
+  | 'not_live'
+  | 'not_standard'
+  | 'rate_limited'
+  | 'no_model'
+  | 'upstream'
+  | 'invalid'
+  | 'unknown'
 
 export class ApiError extends Error {
   readonly status: number
@@ -57,10 +94,31 @@ export class ApiError extends Error {
   }
 }
 
-const KNOWN_CODES = new Set<string>(['not_available', 'not_standard', 'no_model', 'upstream'])
+const KNOWN_CODES = new Set<string>([
+  'not_available',
+  'not_live',
+  'not_standard',
+  'rate_limited',
+  'no_model',
+  'upstream',
+])
 
 export function fetchTimeline(matchId: number, signal?: AbortSignal): Promise<Timeline> {
   return getJson<Timeline>(`/api/matches/${String(matchId)}/timeline`, signal)
+}
+
+export function fetchLiveCheck(matchId: number, signal?: AbortSignal): Promise<LiveCheck> {
+  return getJson<LiveCheck>(`/api/matches/${String(matchId)}/live`, signal)
+}
+
+export function liveSocketUrl(matchId: number): string {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/api/live/${String(matchId)}`
+}
+
+export function errorFromDetail(detail: ErrorDetail, status = 0): ApiError {
+  const code = KNOWN_CODES.has(detail.error) ? (detail.error as ApiErrorCode) : 'unknown'
+  return new ApiError(status, code, detail.message)
 }
 
 export function fetchModel(signal?: AbortSignal): Promise<ModelInfo> {
@@ -82,7 +140,7 @@ async function apiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, 'invalid', 'That is not a valid match ID.')
   }
   if (isErrorDetail(detail) && KNOWN_CODES.has(detail.error)) {
-    return new ApiError(response.status, detail.error as ApiErrorCode, detail.message)
+    return errorFromDetail(detail, response.status)
   }
   return new ApiError(
     response.status,
@@ -91,7 +149,7 @@ async function apiError(response: Response): Promise<ApiError> {
   )
 }
 
-function isErrorDetail(value: unknown): value is { error: string; message: string } {
+function isErrorDetail(value: unknown): value is ErrorDetail {
   return (
     typeof value === 'object' &&
     value !== null &&

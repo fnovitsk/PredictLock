@@ -18,7 +18,7 @@ export interface ChartMarker {
   text: string
 }
 
-export function chartMarkers(timeline: Timeline): ChartMarker[] {
+export function chartMarkers(timeline: Pick<Timeline, 'objectives' | 'mid_boss'>): ChartMarker[] {
   return [
     ...timeline.objectives.map(objectiveMarker),
     ...timeline.mid_boss.map(midBossMarker),

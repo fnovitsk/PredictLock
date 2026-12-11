@@ -1,12 +1,11 @@
 import { useMemo } from 'react'
-import type { Timeline } from '../api'
 import { EChart } from '../charts/EChart'
-import { probabilityOption } from '../charts/probabilityOption'
+import { probabilityOption, type ChartData } from '../charts/probabilityOption'
 import { chartMarkers } from '../markers'
 import { TEAM_COLORS, TEAM_NAMES, Team } from '../teams'
 
 interface ProbabilityChartProps {
-  timeline: Timeline
+  timeline: ChartData
 }
 
 export function ProbabilityChart({ timeline }: ProbabilityChartProps) {
