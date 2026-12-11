@@ -1,5 +1,4 @@
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -7,19 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from predictlock.api_client import ApiRequestError
-from predictlock.model.evaluate import score_model
-from predictlock.model.split import time_split
 from predictlock.model.store import ModelStore
-from predictlock.model.train import ModelKind, train_model
 from predictlock.replay.source import MatchNotAvailableError, NotStandardMatchError, ReplayMatch, replay_match
 from predictlock.server.app import create_app
 from predictlock.server.cli import build_parser
-from synthetic_data import synthetic_dataset
+from test_live_session import FakeSource as FakeLiveSource
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bulk_matches.json"
 MATCHES = {match["match_id"]: match for match in json.loads(FIXTURE.read_text(encoding="utf-8"))}
 MATCH_ID = 143783796
-NOW = datetime(2026, 11, 29, 14, 5, tzinfo=UTC)
 
 
 class FakeSource:
@@ -34,18 +29,8 @@ class FakeSource:
         return replay_match(MATCHES[match_id])
 
 
-@pytest.fixture(scope="module")
-def models_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    split = time_split(synthetic_dataset(200))
-    model = train_model(ModelKind.LOGISTIC, split)
-    store = ModelStore(tmp_path_factory.mktemp("models"))
-    meta = store.save(model, split, score_model(model, split.test), Path("data"), NOW)
-    store.promote(meta.version)
-    return store.root
-
-
 def client_for(models_dir: Path, source: FakeSource | None = None) -> TestClient:
-    return TestClient(create_app(ModelStore(models_dir), source or FakeSource()))
+    return TestClient(create_app(ModelStore(models_dir), source or FakeSource(), FakeLiveSource({})))
 
 
 def test_timeline_returns_the_match_curve_and_markers(models_dir: Path) -> None:
@@ -146,7 +131,7 @@ def test_model_endpoint_returns_the_current_version_and_test_scores(models_dir: 
 
 def test_model_is_loaded_once_when_the_app_is_created(models_dir: Path) -> None:
     store = ModelStore(models_dir)
-    client = TestClient(create_app(store, FakeSource()))
+    client = TestClient(create_app(store, FakeSource(), FakeLiveSource({})))
     (models_dir / "current.json").rename(models_dir / "current.json.away")
     try:
         response = client.get("/api/model")

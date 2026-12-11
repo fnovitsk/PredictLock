@@ -6,6 +6,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from predictlock.api_client import DeadlockApiClient
+from predictlock.api_client.live import LiveStreamClient
 from predictlock.ingest.paths import DataPaths
 from predictlock.model.store import ModelStore
 from predictlock.replay.source import ReplaySource
@@ -18,14 +19,14 @@ DEFAULT_PORT = 8000
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     with DeadlockApiClient() as client:
-        uvicorn.run(build_app(args, client), host=args.host, port=args.port)
+        uvicorn.run(build_app(args, client, LiveStreamClient()), host=args.host, port=args.port)
     return 0
 
 
-def build_app(args: argparse.Namespace, client: DeadlockApiClient) -> FastAPI:
+def build_app(args: argparse.Namespace, client: DeadlockApiClient, live_client: LiveStreamClient) -> FastAPI:
     paths = DataPaths(args.data_dir) if args.data_dir else DataPaths()
     store = ModelStore(args.models_dir) if args.models_dir else ModelStore()
-    return create_app(store, ReplaySource(client=client, paths=paths))
+    return create_app(store, ReplaySource(client=client, paths=paths), live_client)
 
 
 def build_parser() -> argparse.ArgumentParser:

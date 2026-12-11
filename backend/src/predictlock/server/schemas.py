@@ -1,7 +1,9 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from predictlock.live.session import LiveStatus
 from predictlock.teams import Team
 
 
@@ -55,5 +57,29 @@ class ModelOut(Schema):
 
 
 class ErrorDetail(Schema):
+    error: str
+    message: str
+
+
+class LiveCheckOut(Schema):
+    match_id: int
+    status: LiveStatus
+
+
+class LiveMessageOut(Schema):
+    type: Literal["snapshot", "update"]
+    match_id: int
+    model_version: str
+    status: LiveStatus
+    failure: ErrorDetail | None
+    winning_team: Team | None
+    last_data_at: datetime | None
+    points: list[TimelinePointOut]
+    objectives: list[ObjectiveMarkerOut]
+    mid_boss: list[MidBossMarkerOut]
+
+
+class LiveErrorOut(Schema):
+    type: Literal["error"] = "error"
     error: str
     message: str
