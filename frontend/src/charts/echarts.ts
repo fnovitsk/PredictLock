@@ -1,6 +1,7 @@
-import { LineChart } from 'echarts/charts'
+import { LineChart, ScatterChart } from 'echarts/charts'
 import {
   GridComponent,
+  MarkAreaComponent,
   MarkLineComponent,
   MarkPointComponent,
   TooltipComponent,
@@ -11,7 +12,9 @@ import { CanvasRenderer } from 'echarts/renderers'
 
 echarts.use([
   LineChart,
+  ScatterChart,
   GridComponent,
+  MarkAreaComponent,
   MarkLineComponent,
   MarkPointComponent,
   TooltipComponent,

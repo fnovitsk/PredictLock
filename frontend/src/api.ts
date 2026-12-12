@@ -18,6 +18,50 @@ export interface MidBossMarker {
   team_claimed: Team | null
 }
 
+export interface Player {
+  slot: number
+  team: Team
+  hero_id: number
+  kills: number
+  deaths: number
+  assists: number
+  net_worth: number
+  level: number
+}
+
+export interface Kill {
+  time_s: number
+  victim_slot: number
+  killer_slot: number
+}
+
+export interface Swing {
+  start_s: number
+  end_s: number
+  p_start: number
+  p_end: number
+  kills: Record<Team, number>
+  objectives: ObjectiveMarker[]
+  mid_boss: MidBossMarker[]
+}
+
+export interface PlayerSeries {
+  slot: number
+  net_worth: number[]
+  kills: number[]
+  deaths: number[]
+  assists: number[]
+  level: number[]
+  player_damage: number[]
+  player_healing: number[]
+}
+
+export interface Hero {
+  id: number
+  name: string
+  color: string | null
+}
+
 export interface Timeline {
   match_id: number
   start_time: string
@@ -26,9 +70,14 @@ export interface Timeline {
   leaver_count: number
   model_version: string
   snapshot_times: number[]
+  players: Player[]
+  kills: Kill[]
+  series_times: number[]
+  player_series: PlayerSeries[]
   points: TimelinePoint[]
   objectives: ObjectiveMarker[]
   mid_boss: MidBossMarker[]
+  swings: Swing[]
 }
 
 export type LiveStatus =
@@ -109,6 +158,20 @@ export function fetchTimeline(matchId: number, signal?: AbortSignal): Promise<Ti
 
 export function fetchLiveCheck(matchId: number, signal?: AbortSignal): Promise<LiveCheck> {
   return getJson<LiveCheck>(`/api/matches/${String(matchId)}/live`, signal)
+}
+
+export type ObjectiveAsset = 'guardian' | 'walker' | 'mid_boss' | `patron_${Team}`
+
+export function objectiveAssetUrl(asset: ObjectiveAsset): string {
+  return `/api/assets/objectives/${asset}`
+}
+
+export function heroPortraitUrl(heroId: number): string {
+  return `/api/assets/heroes/${String(heroId)}/portrait`
+}
+
+export function fetchHeroes(signal?: AbortSignal): Promise<Hero[]> {
+  return getJson<Hero[]>('/api/heroes', signal)
 }
 
 export function liveSocketUrl(matchId: number): string {

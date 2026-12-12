@@ -4,6 +4,10 @@ export function formatClock(seconds: number): string {
   return `${String(minutes)}:${String(whole % 60).padStart(2, '0')}`
 }
 
+export function formatSouls(souls: number): string {
+  return souls >= 10_000 ? `${String(Math.round(souls / 1000))}k` : `${(souls / 1000).toFixed(1)}k`
+}
+
 export function formatPercent(share: number): string {
   return `${(share * 100).toFixed(0)}%`
 }

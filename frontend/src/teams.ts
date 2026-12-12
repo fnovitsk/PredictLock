@@ -14,3 +14,7 @@ export const TEAM_COLORS: Record<Team, string> = {
   hidden_king: '#D4860B',
   archmother: '#4D75C3',
 }
+
+export function opponent(team: Team): Team {
+  return team === Team.HiddenKing ? Team.Archmother : Team.HiddenKing
+}

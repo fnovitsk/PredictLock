@@ -1,16 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
-import { fetchModel, type ApiError, type ModelInfo } from './api'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fetchModel, type ApiError, type ModelInfo, type Timeline } from './api'
 import type { ChartData } from './charts/probabilityOption'
 import { LiveHeader } from './components/LiveHeader'
 import { MatchForm } from './components/MatchForm'
 import { MatchHeader } from './components/MatchHeader'
+import { PlayerStatsChart } from './components/PlayerStatsChart'
 import { ProbabilityChart } from './components/ProbabilityChart'
+import { SoulsLeadChart } from './components/SoulsLeadChart'
+import { SwingList } from './components/SwingList'
 import { ErrorMessage, StatusMessage } from './components/StatusMessage'
 import { formatPercent } from './format'
+import { useHeroes } from './hooks/useHeroes'
 import { useLiveCheck, type LiveCheckState } from './hooks/useLiveCheck'
 import { useLiveTimeline, type LiveState, type LiveTimeline } from './hooks/useLiveTimeline'
 import { useMatchRoute } from './hooks/useMatchRoute'
+import { usePlayerToggles } from './hooks/usePlayerToggles'
 import { useTimeline, type TimelineState } from './hooks/useTimeline'
+import { playerColors } from './playerColors'
+import { summarizeSwing, swingAt } from './swings'
 
 const LIVE_GAP_S = 5
 const MIN_LIVE_AXIS_S = 60
@@ -94,13 +101,45 @@ function ReplayView({ state, check, onShowLive }: ReplayViewProps) {
         <ErrorMessage error={state.error} />
       )
     case 'ready':
-      return (
-        <>
-          <MatchHeader timeline={state.timeline} />
-          <ProbabilityChart timeline={state.timeline} />
-        </>
-      )
+      return <ReplayDashboard key={state.timeline.match_id} timeline={state.timeline} />
   }
+}
+
+function ReplayDashboard({ timeline }: { timeline: Timeline }) {
+  const heroes = useHeroes()
+  const toggles = usePlayerToggles()
+  const kills = useMemo(
+    () => ({ kills: timeline.kills, players: timeline.players, heroes }),
+    [timeline, heroes],
+  )
+  const colors = useMemo(() => playerColors(timeline.players), [timeline])
+  const swings = useMemo(() => timeline.swings.map(summarizeSwing), [timeline])
+  const [hoverTime, setHoverTime] = useState<number | null>(null)
+  const [focusedSwing, setFocusedSwing] = useState<number | null>(null)
+  const focused = focusedSwing === null ? undefined : swings[focusedSwing]
+  return (
+    <>
+      <MatchHeader timeline={timeline} heroes={heroes} colors={colors} toggles={toggles} />
+      <div className="dashboard-top">
+        <div className="dashboard-charts">
+          <ProbabilityChart
+            timeline={timeline}
+            kills={kills}
+            swings={swings}
+            focusTime={focused === undefined ? null : (focused.start_s + focused.end_s) / 2}
+            onAxisTime={setHoverTime}
+          />
+          <SoulsLeadChart data={timeline} />
+        </div>
+        <SwingList
+          swings={swings}
+          active={focusedSwing ?? (hoverTime === null ? null : swingAt(swings, hoverTime))}
+          onFocus={setFocusedSwing}
+        />
+      </div>
+      <PlayerStatsChart timeline={timeline} heroes={heroes} colors={colors} toggles={toggles} />
+    </>
+  )
 }
 
 interface LiveCheckViewProps {

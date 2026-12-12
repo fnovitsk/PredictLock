@@ -1,17 +1,34 @@
 import type { Timeline, TimelinePoint } from '../api'
-import { formatClock, formatPercent } from '../format'
-import { markersNear, type ChartMarker } from '../markers'
-import { TEAM_COLORS, TEAM_NAMES, Team } from '../teams'
+import type { ChartMarker } from '../markers'
+import { TEAM_COLORS, Team } from '../teams'
+import {
+  AXIS_LABEL,
+  BASELINE_COLOR,
+  CHART_BACKGROUND,
+  CHART_FONT,
+  CROSSHAIR,
+  GRIDLINE,
+  LINE_WIDTH,
+  NEUTRAL,
+  TOOLTIP_STYLE,
+} from './chartTheme'
+import type { ObjectiveIcons } from '../hooks/useObjectiveIcons'
 import type { ChartOption } from './echarts'
+import { killStripSeries, type KillStripData, type KillStripLayout } from './killStrip'
+import { markerSymbol } from './objectiveIcons'
+import { probabilityTooltip } from './probabilityTooltip'
+import { GRID_SIDES, axisTime, timeAxis } from './timeAxis'
+import type { SwingSummary } from '../swings'
 
 const BASELINE = 50
-const LONG_MATCH_S = 3600
-const SHORT_MATCH_S = 900
-const AXIS_TEXT = '#8b9099'
-const GRIDLINE = 'rgba(255, 255, 255, 0.06)'
-const BASELINE_COLOR = 'rgba(255, 255, 255, 0.35)'
-const NEUTRAL = '#9a9a9a'
-const TOOLTIP_BACKGROUND = 'rgba(20, 22, 27, 0.96)'
+const SWING_AREA_OPACITY = 0.14
+const ICON_GAP = 3
+const PLOT_TOP = 32
+const PLOT_HEIGHT = 330
+const TIME_LABEL_MARGIN = 32
+const STRIP_GAP = 34
+const STRIP_LABEL_MARGIN = 10
+const STRIP_BOTTOM = 30
 
 export interface ChartData extends Pick<
   Timeline,
@@ -20,32 +37,75 @@ export interface ChartData extends Pick<
   gapAfterS?: number
 }
 
-export function probabilityOption(timeline: ChartData, markers: ChartMarker[]): ChartOption {
+export interface ChartStrip {
+  data: KillStripData
+  layout: KillStripLayout
+}
+
+export function probabilityChartHeight(strip: ChartStrip | null): number {
+  const plotBottom = PLOT_TOP + PLOT_HEIGHT
+  return strip === null
+    ? plotBottom + TIME_LABEL_MARGIN + 26
+    : plotBottom + STRIP_GAP + strip.layout.height + STRIP_BOTTOM
+}
+
+export function probabilityOption(
+  timeline: ChartData,
+  markers: ChartMarker[],
+  icons: ObjectiveIcons | null,
+  strip: ChartStrip | null,
+  swings: SwingSummary[],
+): ChartOption {
+  const plotGrid = { ...GRID_SIDES, top: PLOT_TOP, height: PLOT_HEIGHT }
+  const probabilityAxis = {
+    type: 'value',
+    position: 'right',
+    min: -BASELINE,
+    max: BASELINE,
+    interval: 25,
+    axisLabel: {
+      ...AXIS_LABEL,
+      formatter: (value: number) => `${String(value + BASELINE)}%`,
+    },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { lineStyle: { color: GRIDLINE } },
+  }
   return {
     animation: false,
-    grid: { left: 16, right: 56, top: 28, bottom: 36 },
-    xAxis: {
-      type: 'value',
-      min: 0,
-      max: timeline.duration_s,
-      interval: axisInterval(timeline.duration_s),
-      axisLabel: { color: AXIS_TEXT, formatter: (value: number) => formatClock(value) },
-      axisLine: { lineStyle: { color: GRIDLINE } },
-      axisTick: { show: false },
-      splitLine: { show: false },
-    },
-    yAxis: {
-      type: 'value',
-      position: 'right',
-      min: -BASELINE,
-      max: BASELINE,
-      interval: 25,
-      axisLabel: {
-        color: AXIS_TEXT,
-        formatter: (value: number) => `${String(value + BASELINE)}%`,
-      },
-      splitLine: { lineStyle: { color: GRIDLINE } },
-    },
+    textStyle: { fontFamily: CHART_FONT },
+    grid:
+      strip === null
+        ? [plotGrid]
+        : [
+            plotGrid,
+            {
+              ...GRID_SIDES,
+              top: PLOT_TOP + PLOT_HEIGHT + STRIP_GAP,
+              height: strip.layout.height,
+            },
+          ],
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    xAxis:
+      strip === null
+        ? [timeAxis(timeline.duration_s, TIME_LABEL_MARGIN)]
+        : [
+            { ...timeAxis(timeline.duration_s, null), gridIndex: 0 },
+            { ...timeAxis(timeline.duration_s, STRIP_LABEL_MARGIN), gridIndex: 1 },
+          ],
+    yAxis:
+      strip === null
+        ? [probabilityAxis]
+        : [
+            probabilityAxis,
+            {
+              type: 'value',
+              gridIndex: 1,
+              min: -strip.layout.lanes.archmother,
+              max: strip.layout.lanes.hidden_king,
+              show: false,
+            },
+          ],
     visualMap: {
       show: false,
       seriesIndex: 0,
@@ -57,18 +117,20 @@ export function probabilityOption(timeline: ChartData, markers: ChartMarker[]): 
     },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: TOOLTIP_BACKGROUND,
-      borderColor: GRIDLINE,
-      textStyle: { color: '#e6e6e6' },
-      axisPointer: { type: 'line', lineStyle: { color: AXIS_TEXT } },
-      formatter: (params: unknown) => tooltipHtml(timeline.points, markers, axisValue(params)),
+      ...TOOLTIP_STYLE,
+      axisPointer: { type: 'line', lineStyle: { color: CROSSHAIR } },
+      formatter: (params: unknown) =>
+        probabilityTooltip(
+          { points: timeline.points, markers, icons, strip: strip?.data ?? null, swings },
+          axisTime(params),
+        ),
     },
     series: [
       {
         type: 'line',
         data: seriesData(timeline.points, timeline.gapAfterS),
         symbol: 'none',
-        lineStyle: { width: 2 },
+        lineStyle: { width: LINE_WIDTH },
         areaStyle: { opacity: 0.28 },
         markLine: {
           silent: true,
@@ -82,26 +144,16 @@ export function probabilityOption(timeline: ChartData, markers: ChartMarker[]): 
             })),
           ],
         },
+        markArea: swingAreas(swings),
         markPoint: {
           silent: true,
           label: { show: false },
-          data: markers.map((marker) => ({
-            coord: [marker.time_s, BASELINE],
-            symbol: 'diamond',
-            symbolSize: 11,
-            itemStyle: { color: markerColor(marker), borderColor: '#101216', borderWidth: 1 },
-          })),
+          data: markers.map((marker) => markerPoint(marker, icons)),
         },
       },
+      ...(strip === null ? [] : [killStripSeries(strip.data, strip.layout)]),
     ],
   }
-}
-
-function axisInterval(duration_s: number): number {
-  if (duration_s > LONG_MATCH_S) {
-    return 600
-  }
-  return duration_s > SHORT_MATCH_S ? 300 : 60
 }
 
 function seriesData(points: TimelinePoint[], gapAfterS?: number): [number, number | null][] {
@@ -121,52 +173,47 @@ function seriesData(points: TimelinePoint[], gapAfterS?: number): [number, numbe
   return data
 }
 
+function markerPoint(marker: ChartMarker, icons: ObjectiveIcons | null) {
+  const color = markerColor(marker)
+  const { symbol, size } = markerSymbol(marker, color, icons)
+  const offset = size / 2 + ICON_GAP
+  return {
+    coord: [marker.time_s, markerEdge(marker)],
+    symbol,
+    symbolSize: size,
+    symbolKeepAspect: true,
+    symbolOffset: [0, markerEdge(marker) > 0 ? -offset : offset],
+    itemStyle: { color, borderColor: CHART_BACKGROUND, borderWidth: 1 },
+  }
+}
+
+function markerEdge(marker: ChartMarker): number {
+  return marker.team === Team.Archmother ? -BASELINE : BASELINE
+}
+
 function markerColor(marker: ChartMarker): string {
   return marker.team === null ? NEUTRAL : TEAM_COLORS[marker.team]
 }
 
-function axisValue(params: unknown): number {
-  const first: unknown = Array.isArray(params) ? params[0] : params
-  if (typeof first === 'object' && first !== null && 'axisValue' in first) {
-    return Number(first.axisValue)
+function swingAreas(swings: SwingSummary[]) {
+  return {
+    silent: true,
+    data: swings.map((swing, index) => [
+      {
+        xAxis: swing.start_s,
+        itemStyle: { color: TEAM_COLORS[swing.team], opacity: SWING_AREA_OPACITY },
+        label: {
+          show: true,
+          position: 'insideBottom',
+          distance: 4,
+          color: TEAM_COLORS[swing.team],
+          fontFamily: CHART_FONT,
+          fontSize: 11,
+          fontWeight: 600,
+          formatter: String(index + 1),
+        },
+      },
+      { xAxis: swing.end_s },
+    ]),
   }
-  return 0
-}
-
-function tooltipHtml(points: TimelinePoint[], markers: ChartMarker[], time_s: number): string {
-  const point = nearestPoint(points, time_s)
-  if (point === undefined) {
-    return ''
-  }
-  const favored = point.p_hidden_king_win >= 0.5 ? Team.HiddenKing : Team.Archmother
-  const share = favored === Team.HiddenKing ? point.p_hidden_king_win : 1 - point.p_hidden_king_win
-  const lines = [
-    `<div style="color:${AXIS_TEXT}">${formatClock(point.time_s)}</div>`,
-    `<div><b style="color:${TEAM_COLORS[favored]}">${TEAM_NAMES[favored]}</b> ${formatPercent(share)}</div>`,
-    ...markersNear(markers, point.time_s).map(
-      (marker) =>
-        `<div style="color:${markerColor(marker)}">${formatClock(marker.time_s)} ${marker.text}</div>`,
-    ),
-  ]
-  return lines.join('')
-}
-
-function nearestPoint(points: TimelinePoint[], time_s: number): TimelinePoint | undefined {
-  let low = 0
-  let high = points.length - 1
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2)
-    const point = points[middle]
-    if (point !== undefined && point.time_s < time_s) {
-      low = middle + 1
-    } else {
-      high = middle
-    }
-  }
-  const after = points[low]
-  const before = points[low - 1]
-  if (before !== undefined && after !== undefined) {
-    return time_s - before.time_s <= after.time_s - time_s ? before : after
-  }
-  return after ?? before
 }

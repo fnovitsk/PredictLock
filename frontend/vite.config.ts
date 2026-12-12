@@ -12,4 +12,17 @@ export default defineConfig({
       '/api': { target: BACKEND_URL, ws: true },
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'zrender', test: /node_modules[\\/]zrender[\\/]/, priority: 3 },
+            { name: 'echarts', test: /node_modules[\\/]echarts[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 })

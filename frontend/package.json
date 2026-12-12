@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "echarts": "^6.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
