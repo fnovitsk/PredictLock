@@ -1,12 +1,14 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal, Protocol
 
 import httpx
-from fastapi import FastAPI, HTTPException, Path, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Path, Response, WebSocket, WebSocketDisconnect
 
 from predictlock.api_client import ApiRequestError
+from predictlock.api_client.assets import HeroImage, HeroInfo, ObjectiveAsset
+from predictlock.assets.cache import CachedAsset, UnknownHeroError
 from predictlock.live.session import (
     LiveFailureKind,
     LiveSession,
@@ -22,6 +24,7 @@ from predictlock.replay.source import MatchNotAvailableError, NotStandardMatchEr
 from predictlock.replay.timeline import build_timeline
 from predictlock.server.schemas import (
     ErrorDetail,
+    HeroOut,
     LiveCheckOut,
     LiveErrorOut,
     LiveMessageOut,
@@ -41,10 +44,19 @@ LIVE_ERROR_STATUS = {
 }
 FINAL_STATUSES = frozenset({LiveStatus.ENDED, LiveStatus.FAILED})
 INTERNAL_ERROR_CLOSE = 1011
+ASSET_CACHE_CONTROL = "public, max-age=86400"
 
 
 class MatchSource(Protocol):
     def load(self, match_id: int) -> ReplayMatch: ...
+
+
+class AssetSource(Protocol):
+    def objective(self, asset: ObjectiveAsset) -> CachedAsset: ...
+
+    def heroes(self) -> list[HeroInfo]: ...
+
+    def hero_image(self, hero_id: int, kind: HeroImage) -> CachedAsset: ...
 
 
 def create_app(
@@ -53,6 +65,7 @@ def create_app(
     live_source: LiveStreamSource,
     live_settings: LiveSessionSettings | None = None,
     live_check_timeout_s: float = LIVE_CHECK_TIMEOUT_S,
+    assets: AssetSource | None = None,
 ) -> FastAPI:
     current = store.load_current()
     registry = LiveSessionRegistry(live_source, current.model, current.meta.version, live_settings) if current else None
@@ -74,6 +87,21 @@ def create_app(
         stored = require_model(current)
         replay = load_match(source, match_id)
         return TimelineOut.model_validate(build_timeline(replay, stored.model, stored.meta.version))
+
+    @app.get("/api/assets/objectives/{asset}")
+    def get_objective_asset(asset: ObjectiveAsset) -> Response:
+        return image_response(load_asset(lambda: require_assets(assets).objective(asset), str(asset)))
+
+    @app.get("/api/heroes", response_model=list[HeroOut])
+    def get_heroes() -> list[HeroOut]:
+        heroes = load_asset(lambda: require_assets(assets).heroes(), "hero list")
+        return [HeroOut(id=hero.id, name=hero.name, color=hero.color) for hero in heroes]
+
+    @app.get("/api/assets/heroes/{hero_id}/{kind}")
+    def get_hero_image(hero_id: Annotated[int, Path(gt=0)], kind: HeroImage) -> Response:
+        return image_response(
+            load_asset(lambda: require_assets(assets).hero_image(hero_id, kind), f"hero {hero_id} {kind}")
+        )
 
     @app.get("/api/matches/{match_id}/live", response_model=LiveCheckOut)
     async def check_live(match_id: MatchId) -> LiveCheckOut:
@@ -150,6 +178,25 @@ def live_message(kind: Literal["snapshot", "update"], update: LiveUpdate) -> dic
         }
     )
     return message.model_dump(mode="json")
+
+
+def require_assets(assets: AssetSource | None) -> AssetSource:
+    if assets is None:
+        raise api_error(503, "no_assets", "The server was started without an asset cache.")
+    return assets
+
+
+def load_asset[T](load: Callable[[], T], description: str) -> T:
+    try:
+        return load()
+    except UnknownHeroError as error:
+        raise api_error(404, "unknown_hero", str(error)) from error
+    except (ApiRequestError, httpx.HTTPError) as error:
+        raise api_error(502, "upstream", f"deadlock-api didn't send the {description}: {error}") from error
+
+
+def image_response(cached: CachedAsset) -> Response:
+    return Response(cached.content, media_type=cached.media_type, headers={"Cache-Control": ASSET_CACHE_CONTROL})
 
 
 def require_model(current: StoredModel | None) -> StoredModel:

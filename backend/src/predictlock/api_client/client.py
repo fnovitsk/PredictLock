@@ -25,6 +25,7 @@ RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
 NOT_FOUND = 404
 READ_COST_HEADER = "x-ch-read-compressed-bytes"
 METADATA_PATH = "/v1/matches/metadata"
+HEROES_PATH = "/v1/assets/heroes"
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,9 @@ class DeadlockApiClient:
 
     def recent_patches(self) -> list[PatchNote]:
         return [_patch_note(item) for item in self._get("/v2/patches").json()]
+
+    def hero_assets(self) -> list[dict[str, Any]]:
+        return self._get(HEROES_PATH).json()
 
     def _fetch_metadata(self, params: dict[str, str | int], missing_ok: bool = False) -> MatchBatch:
         self._budget.wait_for_room()

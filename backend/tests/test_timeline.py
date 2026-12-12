@@ -125,3 +125,77 @@ def test_match_without_mid_boss_kills_has_no_markers() -> None:
     assert timeline.mid_boss == []
     assert timeline.winning_team is Team.ARCHMOTHER
     assert timeline.leaver_count == 2
+
+
+def test_players_come_hidden_king_first_then_by_slot_with_final_stats(timeline: Timeline, replay: ReplayMatch) -> None:
+    players = timeline.players
+
+    assert len(players) == len(replay.tables.players)
+    assert [player.team for player in players[:6]] == [Team.HIDDEN_KING] * 6
+    assert [player.team for player in players[6:]] == [Team.ARCHMOTHER] * 6
+    assert [player.slot for player in players[:6]] == sorted(player.slot for player in players[:6])
+    first = replay.tables.players.set_index("player_slot").loc[players[0].slot]
+    assert (players[0].hero_id, players[0].kills, players[0].deaths, players[0].level) == (
+        first.hero_id,
+        first.kills,
+        first.deaths,
+        first.player_level,
+    )
+
+
+def test_kills_are_deaths_by_enemy_heroes_in_time_order(timeline: Timeline, replay: ReplayMatch) -> None:
+    deaths = replay.tables.deaths
+    by_heroes = deaths[deaths["by_enemy_hero"]]
+
+    assert len(timeline.kills) == len(by_heroes)
+    assert [kill.time_s for kill in timeline.kills] == sorted(kill.time_s for kill in timeline.kills)
+    slots = {player.slot for player in timeline.players}
+    assert all(kill.victim_slot in slots and kill.killer_slot in slots for kill in timeline.kills)
+    assert {(kill.time_s, kill.victim_slot) for kill in timeline.kills} == set(
+        zip(by_heroes["game_time_s"].astype(int), by_heroes["victim_slot"].astype(int), strict=True)
+    )
+
+
+def test_player_series_cover_every_player_on_the_series_times(timeline: Timeline) -> None:
+    times = timeline.series_times
+
+    assert times[0] == 0 and times[-1] == timeline.duration_s
+    assert set(timeline.snapshot_times) <= set(times)
+    assert [series.slot for series in timeline.player_series] == [player.slot for player in timeline.players]
+    for series in timeline.player_series:
+        assert len(series.net_worth) == len(times)
+        for values in (series.kills, series.deaths, series.level, series.player_damage, series.player_healing):
+            assert len(values) == len(times)
+            assert values == sorted(values)
+
+
+def test_player_series_start_fresh_and_end_at_the_final_snapshot(timeline: Timeline, replay: ReplayMatch) -> None:
+    stats = replay.tables.player_stats
+    last = stats[stats["time_stamp_s"] == stats["time_stamp_s"].max()].set_index("player_slot")
+    index = timeline.series_times.index(int(stats["time_stamp_s"].max()))
+    for series in timeline.player_series:
+        assert (series.net_worth[0], series.level[0], series.kills[0]) == (600, 1, 0)
+        final = last.loc[series.slot]
+        assert series.net_worth[index] == final["net_worth"]
+        assert (series.kills[index], series.deaths[index], series.assists[index]) == (
+            final["kills"],
+            final["deaths"],
+            final["assists"],
+        )
+
+
+def test_player_kills_step_at_their_own_kills(timeline: Timeline, replay: ReplayMatch) -> None:
+    deaths = replay.tables.deaths
+    series = max(timeline.player_series, key=lambda candidate: candidate.kills[-1])
+    first_kill = int(deaths.loc[deaths["by_enemy_hero"] & (deaths["killer_slot"] == series.slot), "game_time_s"].min())
+    before = [kills for time, kills in zip(timeline.series_times, series.kills, strict=True) if time < first_kill]
+
+    assert set(before) == {0}
+
+
+def test_swings_carry_the_kills_and_objectives_inside_them(timeline: Timeline) -> None:
+    for swing in timeline.swings:
+        assert swing.start_s < swing.end_s
+        inside = [kill for kill in timeline.kills if swing.start_s - 5 <= kill.time_s <= swing.end_s + 5]
+        assert sum(swing.kills.values()) == len(inside)
+        assert all(swing.start_s - 5 <= marker.time_s <= swing.end_s + 5 for marker in swing.objectives)

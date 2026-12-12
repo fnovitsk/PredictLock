@@ -22,6 +22,10 @@ SOUL_SOURCES = {
     BOSS_SOULS: ("gold_boss", "gold_boss_orb"),
 }
 ANCHOR_COLUMNS = [NET_WORTH, LEVEL, KILLS, *SOUL_SOURCES]
+DEATHS = "deaths"
+ASSISTS = "assists"
+LINEAR_PLAYER_COLUMNS = ("player_damage", "player_healing")
+PLAYER_ANCHOR_COLUMNS = [*ANCHOR_COLUMNS, DEATHS, ASSISTS, *LINEAR_PLAYER_COLUMNS]
 
 
 @dataclass(frozen=True)
@@ -55,8 +59,34 @@ def replay_states(tables: BulkTables, times: Iterable[int]) -> pd.DataFrame:
 
 
 def _filled_team_values(tables: BulkTables, team: Team, times: np.ndarray) -> dict[StateField, np.ndarray]:
-    gaps = _gaps(_team_anchors(tables, team), times)
     events = _team_event_times(tables, team)
+    gaps = _gaps(_team_anchors(tables, team), times)
+    return _filled_values(gaps, {**events, KILLS: events[KILL_SOULS]})
+
+
+def replay_player_values(tables: BulkTables, slot: int, times: Iterable[int]) -> dict[str, np.ndarray]:
+    query = np.asarray(list(times), dtype="int64")
+    team = Team(tables.players.loc[tables.players["player_slot"] == slot, "team"].iloc[0])
+    team_events = _team_event_times(tables, team)
+    deaths = tables.deaths
+    own_kills = deaths[deaths["by_enemy_hero"].fillna(False).astype(bool) & (deaths["killer_slot"] == slot)]
+    own_deaths = _sorted_times(deaths.loc[deaths["victim_slot"] == slot, "game_time_s"])
+    gaps = _gaps(_player_anchors(tables, slot), query)
+    filled = _filled_values(
+        gaps,
+        {**team_events, DEATH_LOSS: own_deaths, KILLS: _sorted_times(own_kills["game_time_s"])},
+    )
+    return {
+        NET_WORTH: filled[StateField.NET_WORTH],
+        LEVEL: filled[StateField.LEVEL],
+        KILLS: filled[StateField.KILLS],
+        DEATHS: _event_filled(gaps, DEATHS, own_deaths),
+        ASSISTS: _event_filled(gaps, ASSISTS, team_events[KILL_SOULS]),
+        **{column: _event_filled(gaps, column, np.array([])) for column in LINEAR_PLAYER_COLUMNS},
+    }
+
+
+def _filled_values(gaps: Gaps, events: dict[str, np.ndarray]) -> dict[StateField, np.ndarray]:
     kill_share = gaps.event_share(events[KILL_SOULS])
     boss_share = gaps.event_share(events[BOSS_SOULS])
     loss_share = gaps.event_share(events[DEATH_LOSS])
@@ -72,8 +102,12 @@ def _filled_team_values(tables: BulkTables, team: Team, times: np.ndarray) -> di
     return {
         StateField.NET_WORTH: net_worth.to_numpy(),
         StateField.LEVEL: (gaps.before[LEVEL] + change[LEVEL] * gaps.linear_share).to_numpy(),
-        StateField.KILLS: (gaps.before[KILLS] + change[KILLS] * kill_share).to_numpy(),
+        StateField.KILLS: (gaps.before[KILLS] + change[KILLS] * gaps.event_share(events[KILLS])).to_numpy(),
     }
+
+
+def _event_filled(gaps: Gaps, column: str, event_times: np.ndarray) -> np.ndarray:
+    return (gaps.before[column] + gaps.change[column] * gaps.event_share(event_times)).to_numpy()
 
 
 def _gaps(anchors: pd.DataFrame, times: np.ndarray) -> Gaps:
@@ -93,17 +127,24 @@ def _gaps(anchors: pd.DataFrame, times: np.ndarray) -> Gaps:
 
 
 def _team_anchors(tables: BulkTables, team: Team) -> pd.DataFrame:
-    slots = _team_slots(tables, team)
+    return _anchors(tables, _team_slots(tables, team), ANCHOR_COLUMNS)
+
+
+def _player_anchors(tables: BulkTables, slot: int) -> pd.DataFrame:
+    return _anchors(tables, pd.Series([slot]), PLAYER_ANCHOR_COLUMNS)
+
+
+def _anchors(tables: BulkTables, slots: pd.Series, columns: list[str]) -> pd.DataFrame:
     stats = tables.player_stats[tables.player_stats["player_slot"].isin(slots)].copy()
-    for name, columns in SOUL_SOURCES.items():
-        stats[name] = stats[list(columns)].sum(axis=1)
-    snapshots = stats.groupby("time_stamp_s")[ANCHOR_COLUMNS].sum().astype("float64")
-    return pd.concat([_start_anchor(len(slots)), snapshots[snapshots.index > 0]])
+    for name, sources in SOUL_SOURCES.items():
+        stats[name] = stats[list(sources)].sum(axis=1)
+    snapshots = stats.groupby("time_stamp_s")[columns].sum().astype("float64")
+    return pd.concat([_start_anchor(len(slots), columns), snapshots[snapshots.index > 0]])
 
 
-def _start_anchor(team_size: int) -> pd.DataFrame:
+def _start_anchor(team_size: int, columns: list[str]) -> pd.DataFrame:
     values = {
-        **dict.fromkeys(ANCHOR_COLUMNS, 0.0),
+        **dict.fromkeys(columns, 0.0),
         NET_WORTH: float(START_NET_WORTH * team_size),
         LEVEL: float(START_LEVEL * team_size),
     }
