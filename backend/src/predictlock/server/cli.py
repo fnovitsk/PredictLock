@@ -9,6 +9,7 @@ from predictlock.api_client import DeadlockApiClient
 from predictlock.api_client.assets import AssetClient
 from predictlock.api_client.live import LiveStreamClient
 from predictlock.assets.cache import AssetCache
+from predictlock.assets.names import PlayerNameCache
 from predictlock.ingest.paths import DataPaths
 from predictlock.model.store import ModelStore
 from predictlock.replay.source import ReplaySource
@@ -35,6 +36,7 @@ def build_app(
         ReplaySource(client=client, paths=paths),
         live_client,
         assets=AssetCache(fetcher=asset_client, hero_source=client, paths=paths),
+        names=PlayerNameCache(source=client, paths=paths),
     )
 
 

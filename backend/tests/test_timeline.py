@@ -10,7 +10,7 @@ from predictlock.features.state import StateField
 from predictlock.features.vector import diff_feature
 from predictlock.model.train import ModelKind
 from predictlock.replay.source import ReplayMatch, replay_match
-from predictlock.replay.timeline import GRID_STEP_S, Timeline, build_timeline
+from predictlock.replay.timeline import GRID_STEP_S, Timeline, build_timeline, upgrade_level
 from predictlock.teams import Team
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bulk_matches.json"
@@ -164,7 +164,16 @@ def test_player_series_cover_every_player_on_the_series_times(timeline: Timeline
     assert [series.slot for series in timeline.player_series] == [player.slot for player in timeline.players]
     for series in timeline.player_series:
         assert len(series.net_worth) == len(times)
-        for values in (series.kills, series.deaths, series.level, series.player_damage, series.player_healing):
+        for values in (
+            series.kills,
+            series.deaths,
+            series.level,
+            series.player_damage,
+            series.player_healing,
+            series.last_hits,
+            series.denies,
+            series.objective_damage,
+        ):
             assert len(values) == len(times)
             assert values == sorted(values)
 
@@ -199,3 +208,32 @@ def test_swings_carry_the_kills_and_objectives_inside_them(timeline: Timeline) -
         inside = [kill for kill in timeline.kills if swing.start_s - 5 <= kill.time_s <= swing.end_s + 5]
         assert sum(swing.kills.values()) == len(inside)
         assert all(swing.start_s - 5 <= marker.time_s <= swing.end_s + 5 for marker in swing.objectives)
+
+
+def test_last_hits_end_at_the_games_count_and_snapshot_stats_at_their_last_values(
+    timeline: Timeline, replay: ReplayMatch
+) -> None:
+    players = replay.tables.players.set_index("player_slot")
+    stats = replay.tables.player_stats
+    last = stats[stats["time_stamp_s"] == stats["time_stamp_s"].max()].set_index("player_slot")
+    for series in timeline.player_series:
+        assert series.last_hits[0] == 0
+        assert series.last_hits[-1] == players.loc[series.slot, "last_hits"]
+        assert series.denies[-1] == last.loc[series.slot, "denies"]
+        assert series.objective_damage[-1] == last.loc[series.slot, "boss_damage"]
+
+
+@pytest.mark.parametrize(("upgrade_info", "level"), [(0, 0), (1 << 16, 0), (3 << 16, 1), (7 << 16, 2), (15 << 16, 3)])
+def test_upgrade_level_counts_the_bits_past_the_unlock(upgrade_info: int, level: int) -> None:
+    assert upgrade_level(upgrade_info) == level
+
+
+def test_item_events_hold_every_purchase_in_time_order(timeline: Timeline, replay: ReplayMatch) -> None:
+    events = timeline.item_events
+    raw = MATCHES[MATCH_ID]["players"]
+
+    assert len(events) == sum(len(player.get("items", [])) for player in raw)
+    assert [event.time_s for event in events] == sorted(event.time_s for event in events)
+    assert {event.slot for event in events} <= {player.slot for player in timeline.players}
+    assert all(event.sold_s is None or event.sold_s >= event.time_s for event in events)
+    assert all(0 <= event.level <= 3 for event in events)

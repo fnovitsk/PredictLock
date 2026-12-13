@@ -22,7 +22,18 @@ from predictlock.api_client.live import (
 from predictlock.features.vector import features_from_state
 from predictlock.live.state import LiveStateBuilder
 from predictlock.model.train import WinModel
-from predictlock.replay.timeline import MidBossMarker, ObjectiveMarker, TimelinePoint
+from predictlock.replay.timeline import (
+    GRID_STEP_S,
+    ItemEvent,
+    Kill,
+    MidBossMarker,
+    ObjectiveMarker,
+    Player,
+    PlayerSeries,
+    Swing,
+    TimelinePoint,
+    match_swings,
+)
 from predictlock.teams import Team
 
 FOLLOWER_QUERIES = (LiveQuery.PLAYERS, LiveQuery.OBJECTIVES, LiveQuery.EVENTS)
@@ -75,6 +86,12 @@ class LiveUpdate:
     points: list[TimelinePoint]
     objectives: list[ObjectiveMarker]
     mid_boss: list[MidBossMarker]
+    players: list[Player]
+    kills: list[Kill]
+    series_times: list[int]
+    player_series: list[PlayerSeries]
+    item_events: list[ItemEvent]
+    swings: list[Swing]
 
 
 class LiveSubscription:
@@ -114,6 +131,8 @@ class LiveSession:
         self._points: dict[int, float] = {}
         self._objectives: list[ObjectiveMarker] = []
         self._mid_boss: list[MidBossMarker] = []
+        self._sent_kills: list[Kill] = []
+        self._sent_series_times: list[int] = []
         self._last_data_at: datetime | None = None
         self._terminal: LiveStatus | None = None
         self._failure: LiveFailure | None = None
@@ -160,7 +179,7 @@ class LiveSession:
         self._cancel_stop()
         self._start()
         try:
-            yield LiveSubscription(self._update(sorted(self._points)), queue)
+            yield LiveSubscription(self._snapshot(), queue)
         finally:
             self._subscribers.discard(queue)
             if not self._subscribers:
@@ -358,7 +377,10 @@ class LiveSession:
         return changed
 
     def _publish(self, seconds: list[int]) -> None:
-        update = self._update(seconds)
+        kills, series_times = self._new_kills(), self._new_series_times()
+        self._sent_kills += kills
+        self._sent_series_times += series_times
+        update = self._update(seconds, kills, series_times)
         key = (
             update.status,
             update.failure,
@@ -366,14 +388,39 @@ class LiveSession:
             update.last_data_at,
             tuple(update.objectives),
             tuple(update.mid_boss),
+            tuple(update.players),
         )
-        if not seconds and key == self._last_published:
+        if not seconds and not kills and not series_times and key == self._last_published:
             return
         self._last_published = key
         for queue in self._subscribers:
             queue.put_nowait(update)
 
-    def _update(self, seconds: list[int]) -> LiveUpdate:
+    def _snapshot(self) -> LiveUpdate:
+        return self._update(sorted(self._points), self._sent_kills, self._sent_series_times)
+
+    def _new_kills(self) -> list[Kill]:
+        sent = set(self._sent_kills)
+        return [kill for kill in self._builder.kills() if kill not in sent]
+
+    def _new_series_times(self) -> list[int]:
+        if not self._points:
+            return []
+        ended = self._terminal is LiveStatus.ENDED
+        limit = max(self._points) if ended else max(self._points) - self._settings.settle_s
+        last = self._sent_series_times[-1] if self._sent_series_times else None
+        start = last + GRID_STEP_S - last % GRID_STEP_S if last is not None else _grid_ceil(min(self._points))
+        times = list(range(start, limit + 1, GRID_STEP_S))
+        if ended and (times[-1] if times else last) != limit:
+            times.append(limit)
+        return times
+
+    def _update(self, seconds: list[int], kills: list[Kill], series_times: list[int]) -> LiveUpdate:
+        points = [
+            TimelinePoint(time_s=second, p_hidden_king_win=probability)
+            for second, probability in sorted(self._points.items())
+        ]
+        players = self._builder.players()
         return LiveUpdate(
             match_id=self.match_id,
             model_version=self.model_version,
@@ -384,6 +431,12 @@ class LiveSession:
             points=[TimelinePoint(time_s=second, p_hidden_king_win=self._points[second]) for second in seconds],
             objectives=list(self._objectives),
             mid_boss=list(self._mid_boss),
+            players=players,
+            kills=list(kills),
+            series_times=list(series_times),
+            player_series=self._builder.player_series(series_times) if series_times else [],
+            item_events=[],
+            swings=match_swings(points, self._sent_kills, players, self._objectives, self._mid_boss),
         )
 
     def _not_live_message(self) -> str:
@@ -397,6 +450,10 @@ class LiveSession:
 
     def _upstream_message(self, error: Exception) -> str:
         return f"deadlock-api's live stream for match {self.match_id} failed: {error}"
+
+
+def _grid_ceil(second: int) -> int:
+    return math.ceil(second / GRID_STEP_S) * GRID_STEP_S
 
 
 def _rate_limited_message() -> str:

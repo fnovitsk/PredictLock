@@ -1,4 +1,5 @@
 import math
+from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
@@ -15,8 +16,16 @@ from predictlock.live.objectives import (
     objective_name,
     objective_tier,
 )
-from predictlock.live.players import PLAYER_FIELDS, PlayerTotals
-from predictlock.replay.timeline import PATRON, PATRON_TIER, MidBossMarker, ObjectiveMarker
+from predictlock.live.players import PLAYER_FIELDS, PlayerTracker
+from predictlock.replay.timeline import (
+    PATRON,
+    PATRON_TIER,
+    Kill,
+    MidBossMarker,
+    ObjectiveMarker,
+    Player,
+    PlayerSeries,
+)
 from predictlock.teams import Team, opponent
 
 OBJECTIVE_FIELDS = (
@@ -28,10 +37,18 @@ OBJECTIVE_FIELDS = (
 )
 
 
+@dataclass(frozen=True)
+class _HeroKilled:
+    tick: int
+    victim: int
+    attacker: int
+
+
 class LiveStateBuilder:
     def __init__(self) -> None:
         self.clock = LiveClock()
-        self._players = PlayerTotals()
+        self._players = PlayerTracker()
+        self._hero_kills: dict[tuple[int, int], _HeroKilled] = {}
         self._objectives = ObjectiveTracker()
         self._mid_boss = MidBossTracker()
         self._winner: Team | None = None
@@ -86,6 +103,18 @@ class LiveStateBuilder:
             markers.append(ObjectiveMarker(time_s=end, objective=PATRON, tier=PATRON_TIER, destroyer_team=self._winner))
         return markers
 
+    def players(self) -> list[Player]:
+        return self._players.players()
+
+    def player_series(self, times: list[int]) -> list[PlayerSeries]:
+        return self._players.series(times, self.clock.match_time_s)
+
+    def kills(self) -> list[Kill]:
+        if not self.clock.ready:
+            return []
+        kills = [self._kill(event) for event in sorted(self._hero_kills.values(), key=lambda event: event.tick)]
+        return [kill for kill in kills if kill is not None]
+
     def mid_boss_markers(self) -> list[MidBossMarker]:
         return [
             MidBossMarker(
@@ -131,6 +160,9 @@ class LiveStateBuilder:
             )
         elif source == "game_over" and values.get("team") is not None:
             self._set_winner(values["team"], tick)
+        elif source == "hero_killed" and values.get("victim") is not None and values.get("attacker") is not None:
+            victim = int(values["victim"])
+            self._hero_kills[(tick, victim)] = _HeroKilled(tick=tick, victim=victim, attacker=int(values["attacker"]))
 
     def _add_boss_killed(self, tick: int, values: dict[str, Any]) -> None:
         objective_class = ObjectiveClass(int(values["objective_class"]))
@@ -146,6 +178,13 @@ class LiveStateBuilder:
                     mask_bit=int(mask_bit) if mask_bit is not None else None,
                 )
             )
+
+    def _kill(self, event: _HeroKilled) -> Kill | None:
+        victim = self._players.slot_for_entity(event.victim)
+        killer = self._players.slot_for_entity(event.attacker)
+        if victim is None or killer is None or self._players.team_of(victim) == self._players.team_of(killer):
+            return None
+        return Kill(time_s=self.clock.match_second(event.tick), victim_slot=victim, killer_slot=killer)
 
     def _set_winner(self, team: Team, tick: int) -> None:
         if self._winner is None:

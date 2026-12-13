@@ -7,8 +7,8 @@ import httpx
 from fastapi import FastAPI, HTTPException, Path, Response, WebSocket, WebSocketDisconnect
 
 from predictlock.api_client import ApiRequestError
-from predictlock.api_client.assets import HeroImage, HeroInfo, ObjectiveAsset
-from predictlock.assets.cache import CachedAsset, UnknownHeroError
+from predictlock.api_client.assets import HeroImage, HeroInfo, ItemInfo, ObjectiveAsset
+from predictlock.assets.cache import CachedAsset, UnknownHeroError, UnknownItemError
 from predictlock.live.session import (
     LiveFailureKind,
     LiveSession,
@@ -25,10 +25,12 @@ from predictlock.replay.timeline import build_timeline
 from predictlock.server.schemas import (
     ErrorDetail,
     HeroOut,
+    ItemOut,
     LiveCheckOut,
     LiveErrorOut,
     LiveMessageOut,
     ModelOut,
+    PlayerNameOut,
     ScoresOut,
     TimelineOut,
 )
@@ -58,6 +60,16 @@ class AssetSource(Protocol):
 
     def hero_image(self, hero_id: int, kind: HeroImage) -> CachedAsset: ...
 
+    def items(self) -> list[ItemInfo]: ...
+
+    def item_image(self, item_id: int) -> CachedAsset: ...
+
+    def hero_abilities(self) -> dict[int, list[int]]: ...
+
+
+class PlayerNameSource(Protocol):
+    def names(self, match_id: int, accounts: dict[int, int]) -> dict[int, str]: ...
+
 
 def create_app(
     store: ModelStore,
@@ -66,6 +78,7 @@ def create_app(
     live_settings: LiveSessionSettings | None = None,
     live_check_timeout_s: float = LIVE_CHECK_TIMEOUT_S,
     assets: AssetSource | None = None,
+    names: PlayerNameSource | None = None,
 ) -> FastAPI:
     current = store.load_current()
     registry = LiveSessionRegistry(live_source, current.model, current.meta.version, live_settings) if current else None
@@ -88,14 +101,35 @@ def create_app(
         replay = load_match(source, match_id)
         return TimelineOut.model_validate(build_timeline(replay, stored.model, stored.meta.version))
 
+    @app.get("/api/matches/{match_id}/names", response_model=list[PlayerNameOut])
+    def get_player_names(match_id: MatchId) -> list[PlayerNameOut]:
+        cache = require_names(names)
+        replay = load_match(source, match_id)
+        found = load_asset(lambda: cache.names(match_id, replay.accounts), "player names")
+        return [PlayerNameOut(slot=slot, name=name) for slot, name in sorted(found.items())]
+
     @app.get("/api/assets/objectives/{asset}")
     def get_objective_asset(asset: ObjectiveAsset) -> Response:
         return image_response(load_asset(lambda: require_assets(assets).objective(asset), str(asset)))
 
     @app.get("/api/heroes", response_model=list[HeroOut])
     def get_heroes() -> list[HeroOut]:
-        heroes = load_asset(lambda: require_assets(assets).heroes(), "hero list")
-        return [HeroOut(id=hero.id, name=hero.name, color=hero.color) for hero in heroes]
+        cache = require_assets(assets)
+        heroes = load_asset(cache.heroes, "hero list")
+        abilities = load_asset(cache.hero_abilities, "item list")
+        return [
+            HeroOut(id=hero.id, name=hero.name, color=hero.color, abilities=abilities.get(hero.id, []))
+            for hero in heroes
+        ]
+
+    @app.get("/api/items", response_model=list[ItemOut])
+    def get_items() -> list[ItemOut]:
+        items = load_asset(lambda: require_assets(assets).items(), "item list")
+        return [ItemOut.model_validate(item) for item in items]
+
+    @app.get("/api/assets/items/{item_id}")
+    def get_item_image(item_id: Annotated[int, Path(gt=0)]) -> Response:
+        return image_response(load_asset(lambda: require_assets(assets).item_image(item_id), f"item {item_id}"))
 
     @app.get("/api/assets/heroes/{hero_id}/{kind}")
     def get_hero_image(hero_id: Annotated[int, Path(gt=0)], kind: HeroImage) -> Response:
@@ -186,11 +220,19 @@ def require_assets(assets: AssetSource | None) -> AssetSource:
     return assets
 
 
+def require_names(names: PlayerNameSource | None) -> PlayerNameSource:
+    if names is None:
+        raise api_error(503, "no_names", "The server was started without a player name cache.")
+    return names
+
+
 def load_asset[T](load: Callable[[], T], description: str) -> T:
     try:
         return load()
     except UnknownHeroError as error:
         raise api_error(404, "unknown_hero", str(error)) from error
+    except UnknownItemError as error:
+        raise api_error(404, "unknown_item", str(error)) from error
     except (ApiRequestError, httpx.HTTPError) as error:
         raise api_error(502, "upstream", f"deadlock-api didn't send the {description}: {error}") from error
 

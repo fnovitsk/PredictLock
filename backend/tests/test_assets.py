@@ -14,10 +14,13 @@ from predictlock.api_client.assets import (
     AssetFile,
     HeroImage,
     HeroInfo,
+    ItemInfo,
+    ItemKind,
     ObjectiveAsset,
     parse_heroes,
+    parse_items,
 )
-from predictlock.assets.cache import AssetCache, CachedAsset, UnknownHeroError
+from predictlock.assets.cache import AssetCache, CachedAsset, UnknownHeroError, UnknownItemError
 from predictlock.ingest.paths import DataPaths
 from predictlock.model.store import ModelStore
 from predictlock.server.app import create_app
@@ -33,7 +36,21 @@ INFERNUS = {
         "icon_image_small": f"{ASSET_BUCKET_URL}images/heroes/inferno_sm.png",
         "icon_image_small_webp": f"{ASSET_BUCKET_URL}images/heroes/inferno_sm.webp",
     },
+    "items": {"signature1": "inferno_flame", "signature2": "inferno_missing", "weapon_primary": "inferno_gun"},
 }
+FLAME = {"id": 11, "class_name": "inferno_flame", "name": "Flame Dash", "type": "ability", "hero": 1}
+MAGAZINE = {
+    "id": 21,
+    "class_name": "upgrade_clip_size",
+    "name": "Extended Magazine",
+    "type": "upgrade",
+    "item_slot_type": "weapon",
+    "item_tier": 1,
+    "cost": 800,
+    "image_webp": f"{ASSET_BUCKET_URL}images/upgrades/mods_weapon/clip_size.webp",
+    "shop_image_webp": f"{ASSET_BUCKET_URL}images/items/weapon/basic_magazine.webp",
+}
+GUN = {"id": 31, "class_name": "inferno_gun", "name": "Gun", "type": "weapon"}
 SEVEN = {
     "id": 2,
     "name": "Seven",
@@ -49,6 +66,10 @@ class FakeHeroSource:
     def hero_assets(self) -> list[dict[str, Any]]:
         self.calls += 1
         return self.lists[min(self.calls, len(self.lists)) - 1]
+
+    def item_assets(self) -> list[dict[str, Any]]:
+        self.item_calls = getattr(self, "item_calls", 0) + 1
+        return [FLAME, MAGAZINE, GUN]
 
 
 class CountingFetcher:
@@ -168,8 +189,9 @@ def test_parse_heroes_keeps_id_name_color_and_the_webp_portrait() -> None:
             name="Infernus",
             color="#C93C26",
             images={HeroImage.PORTRAIT: AssetFile("images/heroes/inferno_sm.webp", "image/webp")},
+            abilities=["inferno_flame", "inferno_missing"],
         ),
-        HeroInfo(id=3, name="No images", color=None, images={}),
+        HeroInfo(id=3, name="No images", color=None, images={}, abilities=[]),
     ]
 
 
@@ -221,7 +243,7 @@ def test_heroes_route_lists_id_name_and_color(models_dir: Path, tmp_path: Path) 
     response = hero_app(models_dir, tmp_path).get("/api/heroes")
 
     assert response.status_code == 200
-    assert response.json() == [{"id": 1, "name": "Infernus", "color": "#C93C26"}]
+    assert response.json() == [{"id": 1, "name": "Infernus", "color": "#C93C26", "abilities": [11]}]
 
 
 def test_hero_portrait_route_serves_webp(models_dir: Path, tmp_path: Path) -> None:
@@ -249,3 +271,78 @@ def test_parallel_portrait_requests_fetch_the_hero_list_once(tmp_path: Path) -> 
     assert len(portraits) == 12
     assert source.calls == 1
     assert not list(cache.heroes_file.parent.glob("*.part"))
+
+
+def test_parse_items_keeps_upgrades_and_abilities_only() -> None:
+    assert parse_items([FLAME, MAGAZINE, GUN]) == [
+        ItemInfo(
+            id=11,
+            class_name="inferno_flame",
+            name="Flame Dash",
+            kind=ItemKind.ABILITY,
+            slot=None,
+            tier=None,
+            cost=None,
+            image=None,
+        ),
+        ItemInfo(
+            id=21,
+            class_name="upgrade_clip_size",
+            name="Extended Magazine",
+            kind=ItemKind.UPGRADE,
+            slot="weapon",
+            tier=1,
+            cost=800,
+            image=AssetFile("images/items/weapon/basic_magazine.webp", "image/webp"),
+        ),
+    ]
+
+
+def test_item_list_is_fetched_once(tmp_path: Path) -> None:
+    source = FakeHeroSource()
+    cache = hero_cache(tmp_path, source)
+
+    assert cache.items() == cache.items() == parse_items([FLAME, MAGAZINE, GUN])
+    assert source.item_calls == 1
+
+
+def test_a_hero_list_cached_before_abilities_existed_is_refreshed(tmp_path: Path) -> None:
+    source = FakeHeroSource()
+    cache = hero_cache(tmp_path, source)
+    cache.heroes_file.parent.mkdir(parents=True)
+    cache.heroes_file.write_text('[{"id": 1, "name": "Infernus", "color": null, "images": {}}]', encoding="utf-8")
+
+    assert cache.heroes()[0].abilities == ["inferno_flame", "inferno_missing"]
+    assert source.calls == 1
+
+
+def test_items_route_lists_upgrades_and_abilities(models_dir: Path, tmp_path: Path) -> None:
+    response = hero_app(models_dir, tmp_path).get("/api/items")
+
+    assert response.status_code == 200
+    assert response.json()[1] == {
+        "id": 21,
+        "name": "Extended Magazine",
+        "kind": "upgrade",
+        "slot": "weapon",
+        "tier": 1,
+        "cost": 800,
+    }
+
+
+def test_item_image_route_serves_webp_and_404s_without_an_image(models_dir: Path, tmp_path: Path) -> None:
+    client = hero_app(models_dir, tmp_path)
+
+    assert client.get("/api/assets/items/21").headers["content-type"] == "image/webp"
+    assert client.get("/api/assets/items/11").json()["detail"]["error"] == "unknown_item"
+
+
+def test_item_without_an_image_is_unknown(tmp_path: Path) -> None:
+    with pytest.raises(UnknownItemError):
+        hero_cache(tmp_path).item_image(11)
+
+
+def test_an_upgrade_without_shop_art_uses_its_old_icon() -> None:
+    [item] = parse_items([{**MAGAZINE, "shop_image_webp": None}])
+
+    assert item.image == AssetFile("images/upgrades/mods_weapon/clip_size.webp", "image/webp")

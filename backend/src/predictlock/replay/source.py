@@ -38,6 +38,8 @@ class NotStandardMatchError(Exception):
 class ReplayMatch:
     match: pd.Series
     tables: BulkTables
+    items: pd.DataFrame
+    accounts: dict[int, int]
 
 
 @dataclass(frozen=True)
@@ -95,4 +97,8 @@ def replay_match(match: dict[str, Any]) -> ReplayMatch:
             objectives=tables["objectives"],
             mid_boss=tables["mid_boss"],
         ),
+        items=tables["items"],
+        accounts={
+            player["player_slot"]: player["account_id"] for player in match["players"] if player.get("account_id")
+        },
     )

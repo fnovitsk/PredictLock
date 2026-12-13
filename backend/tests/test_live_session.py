@@ -32,7 +32,7 @@ from predictlock.live.session import (
     LiveUpdate,
 )
 from predictlock.model.train import ConstantModel, ModelKind
-from test_live_state import AM, HK, event, full_objectives, player, rules, tick_at
+from test_live_state import AM, HK, event, full_objectives, pawn, player, rules, tick_at
 
 MATCH_ID = 146254641
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "live_146254641"
@@ -392,5 +392,68 @@ def test_recorded_match_runs_through_the_live_client() -> None:
         assert final.winning_team is None
         assert len(seconds) > 60
         assert seconds == list(range(seconds[0], seconds[-1] + 1))
+
+    run(scenario)
+
+
+def two_heroes(first: int, last: int) -> list[LiveRow]:
+    return [
+        row
+        for second in range(first, last + 1)
+        for row in (
+            player(tick_at(second), 1, HK, pawn=pawn(41), hero_id=11, net_worth=1000 + second),
+            player(tick_at(second), 2, AM, pawn=pawn(42), hero_id=12),
+        )
+    ]
+
+
+async def collect_until(subscription: LiveSubscription, done: Callable[[list[LiveUpdate]], bool]) -> list[LiveUpdate]:
+    updates: list[LiveUpdate] = []
+    while not done(updates):
+        updates.append(await subscription.next())
+    return updates
+
+
+def sent_times(updates: list[LiveUpdate]) -> list[int]:
+    return [time for update in updates for time in update.series_times]
+
+
+def test_updates_send_each_kill_and_grid_time_once_and_snapshots_hold_them_all() -> None:
+    async def scenario() -> None:
+        connections = match(first=100, last=140, events=[event(tick_at(115), "hero_killed", victim=42, attacker=41)])
+        connections[LiveQuery.PLAYERS] = [[*two_heroes(100, 141), HOLD]]
+        session = session_for(FakeSource(connections))
+        async with session.subscribe() as subscription:
+            updates = await collect_until(subscription, lambda updates: 130 in sent_times(updates))
+            assert sent_times(updates) == [100, 110, 120, 130]
+            assert [(kill.time_s, kill.victim_slot, kill.killer_slot) for u in updates for kill in u.kills] == [
+                (115, 2, 1)
+            ]
+            assert [p.slot for p in updates[-1].players] == [1, 2]
+            assert updates[-1].swings == []
+            with_series = [u for u in updates if u.series_times]
+            assert all(len(s.net_worth) == len(u.series_times) for u in with_series for s in u.player_series)
+            async with session.subscribe() as late:
+                snapshot = late.snapshot
+        assert snapshot.series_times == [100, 110, 120, 130]
+        assert [kill.time_s for kill in snapshot.kills] == [115]
+        [hidden_king, _] = snapshot.player_series
+        assert hidden_king.net_worth == [1100, 1110, 1120, 1130]
+        await session.close()
+
+    run(scenario)
+
+
+def test_an_ended_match_sends_its_last_second_as_a_grid_time() -> None:
+    async def scenario() -> None:
+        connections = match(first=100, last=135, rules_rows=[rules(tick_at(100)), rules(tick_at(135), winning_team=HK)])
+        connections[LiveQuery.PLAYERS] = [[*two_heroes(100, 136), HOLD]]
+        session = session_for(FakeSource(connections))
+        async with session.subscribe() as subscription:
+            updates = await collect_until(
+                subscription, lambda updates: bool(updates) and updates[-1].status is LiveStatus.ENDED
+            )
+        assert sent_times(updates) == [100, 110, 120, 130, 135]
+        await session.close()
 
     run(scenario)

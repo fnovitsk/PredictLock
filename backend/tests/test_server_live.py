@@ -187,3 +187,20 @@ def test_closing_the_last_websocket_stops_the_streams_after_the_grace_period(mod
             wait_until_called(source, LiveQuery.RULES, 2)
     assert snapshot["status"] == "reconnecting"
     assert source.count(LiveQuery.RULES) == 2
+
+
+def test_websocket_messages_carry_players_series_and_swings(models_dir: Path) -> None:
+    source = FakeSource(match(last=112, events=[event(tick_at(108), "game_over", team=AM)]))
+    with live_client(models_dir, source) as client, client.websocket_connect(f"/api/live/{MATCH_ID}") as websocket:
+        messages = receive_until(websocket, "ended")
+    final = messages[-1]
+    assert [(player["slot"], player["team"]) for player in final["players"]] == [(1, "hidden_king"), (2, "archmother")]
+    assert final["swings"] == []
+    series_times = [time for message in messages for time in message["series_times"]]
+    assert series_times == [100, 108]
+    with_series = [message for message in messages if message["series_times"]]
+    assert all(
+        len(series["net_worth"]) == len(message["series_times"])
+        for message in with_series
+        for series in message["player_series"]
+    )

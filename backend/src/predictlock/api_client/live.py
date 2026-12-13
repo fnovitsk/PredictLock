@@ -45,7 +45,11 @@ LIVE_QUERIES: dict[LiveQuery, str] = {
         '"m_PlayerDataGlobal__m_nHeroID" AS hero_id, "m_PlayerDataGlobal__m_iGoldNetWorth" AS net_worth, '
         '"m_PlayerDataGlobal__m_iPlayerKills" AS kills, "m_PlayerDataGlobal__m_iDeaths" AS deaths, '
         '"m_PlayerDataGlobal__m_iPlayerAssists" AS assists, "m_PlayerDataGlobal__m_iLevel" AS level, '
-        '"m_PlayerDataGlobal__m_bAlive" AS alive FROM CCitadelPlayerController'
+        '"m_PlayerDataGlobal__m_bAlive" AS alive, "m_PlayerDataGlobal__m_iHeroDamage" AS player_damage, '
+        '"m_PlayerDataGlobal__m_iHeroHealing" AS player_healing, '
+        '"m_PlayerDataGlobal__m_iLastHits" AS last_hits, "m_PlayerDataGlobal__m_iDenies" AS denies, '
+        '"m_PlayerDataGlobal__m_iObjectiveDamage" AS objective_damage, "m_iszPlayerName" AS name '
+        "FROM CCitadelPlayerController"
     ),
     LiveQuery.OBJECTIVES: " UNION ALL ".join(
         [

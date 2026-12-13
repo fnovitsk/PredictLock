@@ -354,3 +354,104 @@ def test_recorded_match_counts_objectives_lost_before_the_connect() -> None:
     states = builder.states([builder.first_second() or 0])
     destroyed = sum(states[state_column(team, StateField.GUARDIANS)].iloc[0] for team in Team)
     assert destroyed > 0
+
+
+def pawn(entity_index: int) -> int:
+    return (7 << 14) | entity_index
+
+
+def three_players(tick: int, **values: Any) -> list[LiveRow]:
+    return [
+        player(tick, 1, HK, pawn=pawn(41), hero_id=11, **values),
+        player(tick, 2, AM, pawn=pawn(42), hero_id=12, **values),
+        player(tick, 3, AM, pawn=pawn(43), hero_id=13, **values),
+    ]
+
+
+def test_players_list_hidden_king_first_with_their_latest_stats() -> None:
+    builder = builder_with(
+        player(tick_at(5), 4, AM, hero_id=7, kills=1, deaths=2, assists=3, net_worth=900, level=4),
+        player(tick_at(5), 9, HK, hero_id=8, kills=5, deaths=0, assists=1, net_worth=2500, level=9),
+        player(tick_at(6), 4, AM, hero_id=7, kills=2, deaths=2, assists=3, net_worth=1100, level=5),
+    )
+    assert [(p.slot, p.team, p.hero_id) for p in builder.players()] == [(9, HK, 8), (4, AM, 7)]
+    assert builder.players()[1].kills == 2
+    assert builder.players()[1].net_worth == 1100
+
+
+def test_player_series_give_each_stat_as_of_each_time() -> None:
+    builder = builder_with(
+        player(tick_at(10), 1, HK, net_worth=1000, player_damage=0),
+        player(tick_at(20), 1, HK, net_worth=2000, player_damage=300, player_healing=40),
+        player(tick_at(30), 1, HK, net_worth=3000, player_damage=900, player_healing=40, deaths=1),
+        player(tick_at(31), 1, HK, net_worth=3000, player_damage=900, player_healing=40, deaths=1),
+    )
+    [series] = builder.player_series([10, 19, 20, 30])
+    assert series.slot == 1
+    assert series.net_worth == [1000, 1000, 2000, 3000]
+    assert series.player_damage == [0, 0, 300, 900]
+    assert series.player_healing == [0, 0, 40, 40]
+    assert series.deaths == [0, 0, 0, 1]
+
+
+def test_player_series_track_last_hits_denies_and_objective_damage() -> None:
+    builder = builder_with(
+        player(tick_at(10), 1, HK, last_hits=3, denies=1, objective_damage=0),
+        player(tick_at(20), 1, HK, last_hits=9, denies=2, objective_damage=1500),
+        player(tick_at(21), 1, HK, last_hits=9, denies=2, objective_damage=1500),
+    )
+    [series] = builder.player_series([10, 20])
+    assert series.last_hits == [3, 9]
+    assert series.denies == [1, 2]
+    assert series.objective_damage == [0, 1500]
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("SpeKtre", "SpeKtre"), ("  ", None), (None, None)])
+def test_players_carry_their_live_names(raw: str | None, expected: str | None) -> None:
+    builder = builder_with(player(tick_at(5), 1, HK, name=raw), player(tick_at(6), 1, HK, name=raw))
+    [named] = builder.players()
+    assert named.name == expected
+
+
+def test_hero_kills_map_to_players_through_their_pawns() -> None:
+    builder = builder_with(
+        *three_players(tick_at(10)),
+        event(tick_at(12), "hero_killed", team=AM, victim=42, attacker=41),
+        *three_players(tick_at(13)),
+    )
+    [kill] = builder.kills()
+    assert (kill.time_s, kill.victim_slot, kill.killer_slot) == (12, 2, 1)
+
+
+def test_kills_by_teammates_or_non_heroes_are_left_out() -> None:
+    builder = builder_with(
+        *three_players(tick_at(10)),
+        event(tick_at(12), "hero_killed", team=AM, victim=42, attacker=43),
+        event(tick_at(14), "hero_killed", team=AM, victim=43, attacker=500),
+        *three_players(tick_at(15)),
+    )
+    assert builder.kills() == []
+
+
+def test_a_kill_seen_before_its_players_resolves_once_they_arrive() -> None:
+    builder = builder_with(event(tick_at(12), "hero_killed", team=AM, victim=42, attacker=41))
+    assert builder.kills() == []
+    for live_row in [*three_players(tick_at(13)), *three_players(tick_at(14))]:
+        builder.add(live_row)
+    assert [(kill.victim_slot, kill.killer_slot) for kill in builder.kills()] == [(2, 1)]
+
+
+def test_a_kill_replayed_after_a_reconnect_counts_once() -> None:
+    kill = event(tick_at(12), "hero_killed", team=AM, victim=42, attacker=41)
+    builder = builder_with(*three_players(tick_at(10)), kill, kill, *three_players(tick_at(13)))
+    assert len(builder.kills()) == 1
+
+
+def test_recorded_match_maps_every_hero_kill_to_opposing_players() -> None:
+    builder = fixture_builder()
+    teams = {p.slot: p.team for p in builder.players()}
+    kills = builder.kills()
+    assert len(kills) == 6
+    assert all(teams[kill.victim_slot] != teams[kill.killer_slot] for kill in kills)
+    assert [kill.time_s for kill in kills] == sorted(kill.time_s for kill in kills)
+    assert len(builder.players()) == 12

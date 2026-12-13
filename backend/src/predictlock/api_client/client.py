@@ -26,6 +26,8 @@ NOT_FOUND = 404
 READ_COST_HEADER = "x-ch-read-compressed-bytes"
 METADATA_PATH = "/v1/matches/metadata"
 HEROES_PATH = "/v1/assets/heroes"
+ITEMS_PATH = "/v1/assets/items"
+STEAM_PROFILES_PATH = "/v1/players/steam"
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,17 @@ class DeadlockApiClient:
 
     def hero_assets(self) -> list[dict[str, Any]]:
         return self._get(HEROES_PATH).json()
+
+    def item_assets(self) -> list[dict[str, Any]]:
+        return self._get(ITEMS_PATH).json()
+
+    def steam_names(self, account_ids: list[int]) -> dict[int, str]:
+        if not account_ids:
+            return {}
+        profiles = self._get(STEAM_PROFILES_PATH, {"account_ids": ",".join(map(str, account_ids))}).json()
+        return {
+            int(profile["account_id"]): profile["personaname"] for profile in profiles if profile.get("personaname")
+        }
 
     def _fetch_metadata(self, params: dict[str, str | int], missing_ok: bool = False) -> MatchBatch:
         self._budget.wait_for_room()

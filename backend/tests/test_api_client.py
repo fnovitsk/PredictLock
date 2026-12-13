@@ -275,3 +275,22 @@ def test_settings_read_key_and_base_url_from_env() -> None:
 
 def test_settings_treat_empty_key_as_missing() -> None:
     assert ApiSettings.from_env({"DEADLOCK_API_KEY": ""}).api_key is None
+
+
+def test_steam_names_asks_for_all_accounts_at_once_and_skips_blank_names() -> None:
+    requests: list[httpx.Request] = []
+    profiles = [{"account_id": 7, "personaname": "Seven"}, {"account_id": 9, "personaname": ""}]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=profiles)
+
+    names = make_client(handler).steam_names([7, 9])
+
+    assert names == {7: "Seven"}
+    assert requests[0].url.path == "/v1/players/steam"
+    assert requests[0].url.params["account_ids"] == "7,9"
+
+
+def test_steam_names_without_accounts_asks_nothing() -> None:
+    assert make_client(lambda _: pytest.fail("no request expected")).steam_names([]) == {}

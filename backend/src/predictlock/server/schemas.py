@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from predictlock.api_client.assets import ItemKind
 from predictlock.live.session import LiveStatus
 from predictlock.teams import Team
 
@@ -38,6 +39,12 @@ class PlayerOut(Schema):
     assists: int
     net_worth: int
     level: int
+    name: str | None = None
+
+
+class PlayerNameOut(Schema):
+    slot: int
+    name: str
 
 
 class KillOut(Schema):
@@ -65,12 +72,34 @@ class PlayerSeriesOut(Schema):
     level: list[int]
     player_damage: list[int]
     player_healing: list[int]
+    last_hits: list[int]
+    denies: list[int]
+    objective_damage: list[int]
 
 
 class HeroOut(Schema):
     id: int
     name: str
     color: str | None
+    abilities: list[int]
+
+
+class ItemOut(Schema):
+    id: int
+    name: str
+    kind: ItemKind
+    slot: str | None
+    tier: int | None
+    cost: int | None
+
+
+class ItemEventOut(Schema):
+    slot: int
+    item_id: int
+    time_s: int
+    sold_s: int | None
+    consumed: bool
+    level: int
 
 
 class TimelineOut(Schema):
@@ -85,6 +114,7 @@ class TimelineOut(Schema):
     kills: list[KillOut]
     series_times: list[int]
     player_series: list[PlayerSeriesOut]
+    item_events: list[ItemEventOut]
     points: list[TimelinePointOut]
     objectives: list[ObjectiveMarkerOut]
     mid_boss: list[MidBossMarkerOut]
@@ -126,6 +156,12 @@ class LiveMessageOut(Schema):
     points: list[TimelinePointOut]
     objectives: list[ObjectiveMarkerOut]
     mid_boss: list[MidBossMarkerOut]
+    players: list[PlayerOut]
+    kills: list[KillOut]
+    series_times: list[int]
+    player_series: list[PlayerSeriesOut]
+    item_events: list[ItemEventOut]
+    swings: list[SwingOut]
 
 
 class LiveErrorOut(Schema):

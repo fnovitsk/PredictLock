@@ -4,7 +4,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from predictlock.features.replay import replay_player_values, replay_states
+from predictlock.features.replay import LAST_HITS, replay_player_values, replay_states
 from predictlock.features.state import TIME_COLUMN, objective_field
 from predictlock.features.vector import features_from_state
 from predictlock.model.train import WinModel
@@ -13,6 +13,8 @@ from predictlock.swings import find_swings
 from predictlock.teams import Team
 
 GRID_STEP_S = 10
+CONSUMED_FLAG = 1
+UPGRADE_LEVEL_SHIFT = 16
 PATRON = "Core"
 PATRON_TIER = "patron"
 
@@ -48,6 +50,7 @@ class Player:
     assists: int
     net_worth: int
     level: int
+    name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,16 @@ class Kill:
     time_s: int
     victim_slot: int
     killer_slot: int
+
+
+@dataclass(frozen=True)
+class ItemEvent:
+    slot: int
+    item_id: int
+    time_s: int
+    sold_s: int | None
+    consumed: bool
+    level: int
 
 
 @dataclass(frozen=True)
@@ -78,6 +91,9 @@ class PlayerSeries:
     level: list[int]
     player_damage: list[int]
     player_healing: list[int]
+    last_hits: list[int]
+    denies: list[int]
+    objective_damage: list[int]
 
 
 @dataclass(frozen=True)
@@ -93,6 +109,7 @@ class Timeline:
     kills: list[Kill]
     series_times: list[int]
     player_series: list[PlayerSeries]
+    item_events: list[ItemEvent]
     points: list[TimelinePoint]
     objectives: list[ObjectiveMarker]
     mid_boss: list[MidBossMarker]
@@ -125,14 +142,15 @@ def build_timeline(replay: ReplayMatch, model: WinModel, model_version: str) -> 
         kills=kills,
         series_times=times,
         player_series=[_player_series(replay, player.slot, times) for player in players],
+        item_events=_item_events(replay.items),
         points=points,
         objectives=objectives,
         mid_boss=mid_boss,
-        swings=_swings(points, kills, players, objectives, mid_boss),
+        swings=match_swings(points, kills, players, objectives, mid_boss),
     )
 
 
-def _swings(
+def match_swings(
     points: list[TimelinePoint],
     kills: list[Kill],
     players: list[Player],
@@ -178,7 +196,15 @@ def series_times(replay: ReplayMatch, duration_s: int) -> list[int]:
 
 def _player_series(replay: ReplayMatch, slot: int, times: list[int]) -> PlayerSeries:
     values = replay_player_values(replay.tables, slot, times)
+    players = replay.tables.players
+    final_last_hits = int(players.loc[players["player_slot"] == slot, "last_hits"].iloc[0])
+    values[LAST_HITS] = _scaled_to_final(values[LAST_HITS], final_last_hits)
     return PlayerSeries(slot=slot, **{field: np.rint(column).astype(int).tolist() for field, column in values.items()})
+
+
+def _scaled_to_final(values: np.ndarray, final: int) -> np.ndarray:
+    last = values[-1] if len(values) else 0
+    return values * (final / last) if last > 0 else values
 
 
 def _players(players: pd.DataFrame) -> list[Player]:
@@ -196,6 +222,29 @@ def _players(players: pd.DataFrame) -> list[Player]:
         )
         for row in ordered.itertuples()
     ]
+
+
+def _item_events(items: pd.DataFrame) -> list[ItemEvent]:
+    ordered = items.sort_values(["game_time_s", "player_slot"], kind="stable")
+    return [
+        ItemEvent(
+            slot=int(row.player_slot),
+            item_id=int(row.item_id),
+            time_s=int(row.game_time_s),
+            sold_s=_sold_time(row.sold_time_s),
+            consumed=row.flags == CONSUMED_FLAG,
+            level=upgrade_level(int(row.upgrade_info) if pd.notna(row.upgrade_info) else 0),
+        )
+        for row in ordered.itertuples()
+    ]
+
+
+def _sold_time(value: object) -> int | None:
+    return int(value) if isinstance(value, int | float) and pd.notna(value) and value > 0 else None
+
+
+def upgrade_level(upgrade_info: int) -> int:
+    return max(0, (upgrade_info >> UPGRADE_LEVEL_SHIFT).bit_count() - 1)
 
 
 def _kills(deaths: pd.DataFrame) -> list[Kill]:

@@ -24,7 +24,14 @@ SOUL_SOURCES = {
 ANCHOR_COLUMNS = [NET_WORTH, LEVEL, KILLS, *SOUL_SOURCES]
 DEATHS = "deaths"
 ASSISTS = "assists"
-LINEAR_PLAYER_COLUMNS = ("player_damage", "player_healing")
+LAST_HITS = "last_hits"
+OBJECTIVE_DAMAGE = "objective_damage"
+SUMMED_SNAPSHOT_COLUMNS = {
+    **SOUL_SOURCES,
+    LAST_HITS: ("creep_kills", "neutral_kills"),
+    OBJECTIVE_DAMAGE: ("boss_damage",),
+}
+LINEAR_PLAYER_COLUMNS = ("player_damage", "player_healing", LAST_HITS, "denies", OBJECTIVE_DAMAGE)
 PLAYER_ANCHOR_COLUMNS = [*ANCHOR_COLUMNS, DEATHS, ASSISTS, *LINEAR_PLAYER_COLUMNS]
 
 
@@ -136,8 +143,9 @@ def _player_anchors(tables: BulkTables, slot: int) -> pd.DataFrame:
 
 def _anchors(tables: BulkTables, slots: pd.Series, columns: list[str]) -> pd.DataFrame:
     stats = tables.player_stats[tables.player_stats["player_slot"].isin(slots)].copy()
-    for name, sources in SOUL_SOURCES.items():
-        stats[name] = stats[list(sources)].sum(axis=1)
+    for name in columns:
+        if name in SUMMED_SNAPSHOT_COLUMNS:
+            stats[name] = stats[list(SUMMED_SNAPSHOT_COLUMNS[name])].sum(axis=1)
     snapshots = stats.groupby("time_stamp_s")[columns].sum().astype("float64")
     return pd.concat([_start_anchor(len(slots), columns), snapshots[snapshots.index > 0]])
 
