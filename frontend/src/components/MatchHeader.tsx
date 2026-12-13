@@ -1,18 +1,28 @@
-import { heroPortraitUrl, type Player, type Timeline } from '../api'
-import { formatClock, formatSouls, formatStartTime } from '../format'
+import type { ReactNode } from 'react'
+import { heroPortraitUrl, type DashboardData, type Player } from '../api'
+import { formatClock, formatSouls } from '../format'
 import type { HeroesById } from '../hooks/useHeroes'
 import type { PlayerToggles } from '../hooks/usePlayerToggles'
 import type { PlayerColors } from '../playerColors'
 import { TEAM_COLORS, TEAM_NAMES, Team } from '../teams'
 
 interface MatchHeaderProps {
-  timeline: Timeline
+  timeline: DashboardData
   heroes: HeroesById
   colors: PlayerColors
   toggles: PlayerToggles
+  inProgress: boolean
+  children?: ReactNode
 }
 
-export function MatchHeader({ timeline, heroes, colors, toggles }: MatchHeaderProps) {
+export function MatchHeader({
+  timeline,
+  heroes,
+  colors,
+  toggles,
+  inProgress,
+  children,
+}: MatchHeaderProps) {
   const winner = timeline.winning_team
   return (
     <header className="match-header">
@@ -27,7 +37,9 @@ export function MatchHeader({ timeline, heroes, colors, toggles }: MatchHeaderPr
         <div className="scoreboard-center">
           <span className="clock">{formatClock(timeline.duration_s)}</span>
           <h2>
-            {winner === null ? (
+            {inProgress ? (
+              'In progress'
+            ) : winner === null ? (
               'No winner recorded'
             ) : (
               <>
@@ -48,16 +60,7 @@ export function MatchHeader({ timeline, heroes, colors, toggles }: MatchHeaderPr
           toggles={toggles}
         />
       </div>
-      <p className="muted match-meta">
-        Match {timeline.match_id} · started {formatStartTime(timeline.start_time)}
-      </p>
-      {timeline.leaver_count > 0 && (
-        <p className="note">
-          {timeline.leaver_count === 1 ? 'A player' : `${String(timeline.leaver_count)} players`}{' '}
-          left this match. The model was trained without leaver matches, so read this curve with
-          care.
-        </p>
-      )}
+      {children}
     </header>
   )
 }

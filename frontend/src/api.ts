@@ -27,6 +27,12 @@ export interface Player {
   assists: number
   net_worth: number
   level: number
+  name?: string | null
+}
+
+export interface PlayerName {
+  slot: number
+  name: string
 }
 
 export interface Kill {
@@ -45,21 +51,48 @@ export interface Swing {
   mid_boss: MidBossMarker[]
 }
 
-export interface PlayerSeries {
-  slot: number
-  net_worth: number[]
-  kills: number[]
-  deaths: number[]
-  assists: number[]
-  level: number[]
-  player_damage: number[]
-  player_healing: number[]
-}
+export const SERIES_STATS = [
+  'net_worth',
+  'kills',
+  'deaths',
+  'assists',
+  'level',
+  'player_damage',
+  'player_healing',
+  'last_hits',
+  'denies',
+  'objective_damage',
+] as const
+
+export type SeriesStat = (typeof SERIES_STATS)[number]
+
+export type PlayerSeries = { slot: number } & Record<SeriesStat, number[]>
 
 export interface Hero {
   id: number
   name: string
   color: string | null
+  abilities: number[]
+}
+
+export type ItemKind = 'upgrade' | 'ability'
+
+export interface Item {
+  id: number
+  name: string
+  kind: ItemKind
+  slot: string | null
+  tier: number | null
+  cost: number | null
+}
+
+export interface ItemEvent {
+  slot: number
+  item_id: number
+  time_s: number
+  sold_s: number | null
+  consumed: boolean
+  level: number
 }
 
 export interface Timeline {
@@ -74,10 +107,23 @@ export interface Timeline {
   kills: Kill[]
   series_times: number[]
   player_series: PlayerSeries[]
+  item_events: ItemEvent[]
   points: TimelinePoint[]
   objectives: ObjectiveMarker[]
   mid_boss: MidBossMarker[]
   swings: Swing[]
+}
+
+export type MatchSeries = Pick<
+  Timeline,
+  'players' | 'kills' | 'series_times' | 'player_series' | 'item_events' | 'swings'
+>
+
+export interface DashboardData
+  extends
+    MatchSeries,
+    Pick<Timeline, 'duration_s' | 'winning_team' | 'points' | 'objectives' | 'mid_boss'> {
+  gapAfterS?: number
 }
 
 export type LiveStatus =
@@ -93,7 +139,7 @@ export interface LiveCheck {
   status: LiveStatus
 }
 
-export interface LiveMessage {
+export interface LiveMessage extends MatchSeries {
   type: 'snapshot' | 'update'
   match_id: number
   model_version: string
@@ -172,6 +218,20 @@ export function heroPortraitUrl(heroId: number): string {
 
 export function fetchHeroes(signal?: AbortSignal): Promise<Hero[]> {
   return getJson<Hero[]>('/api/heroes', signal)
+}
+
+const ITEM_ART_VERSION = 'shop'
+
+export function fetchPlayerNames(matchId: number, signal?: AbortSignal): Promise<PlayerName[]> {
+  return getJson<PlayerName[]>(`/api/matches/${String(matchId)}/names`, signal)
+}
+
+export function itemImageUrl(itemId: number): string {
+  return `/api/assets/items/${String(itemId)}?art=${ITEM_ART_VERSION}`
+}
+
+export function fetchItems(signal?: AbortSignal): Promise<Item[]> {
+  return getJson<Item[]>('/api/items', signal)
 }
 
 export function liveSocketUrl(matchId: number): string {

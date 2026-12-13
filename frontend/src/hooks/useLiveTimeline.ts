@@ -6,7 +6,10 @@ import {
   type LiveErrorMessage,
   type LiveMessage,
   type LiveStatus,
+  type MatchSeries,
   type MidBossMarker,
+  type PlayerSeries,
+  SERIES_STATS,
   type ObjectiveMarker,
   type TimelinePoint,
 } from '../api'
@@ -15,7 +18,7 @@ import type { Team } from '../teams'
 const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000]
 const ATTEMPTS_BEFORE_GIVING_UP = 3
 
-export interface LiveTimeline {
+export interface LiveTimeline extends MatchSeries {
   match_id: number
   model_version: string
   status: LiveStatus
@@ -118,7 +121,8 @@ function followLive(matchId: number, publish: (state: LiveState) => void): () =>
 }
 
 function applyMessage(current: LiveTimeline | null, message: LiveMessage): LiveTimeline {
-  const previous = message.type === 'snapshot' || current === null ? [] : current.points
+  const base = message.type === 'snapshot' ? null : current
+  const previous = base?.points ?? []
   return {
     match_id: message.match_id,
     model_version: message.model_version,
@@ -128,7 +132,30 @@ function applyMessage(current: LiveTimeline | null, message: LiveMessage): LiveT
     points: mergePoints(previous, message.points),
     objectives: message.objectives,
     mid_boss: message.mid_boss,
+    players: message.players,
+    swings: message.swings,
+    kills: [...(base?.kills ?? []), ...message.kills].sort((a, b) => a.time_s - b.time_s),
+    series_times: [...(base?.series_times ?? []), ...message.series_times],
+    item_events: [...(base?.item_events ?? []), ...message.item_events],
+    player_series: appendSeries(base?.player_series ?? [], message.player_series),
   }
+}
+
+function appendSeries(existing: PlayerSeries[], incoming: PlayerSeries[]): PlayerSeries[] {
+  const bySlot = new Map(existing.map((series) => [series.slot, series]))
+  for (const series of incoming) {
+    const previous = bySlot.get(series.slot)
+    bySlot.set(series.slot, previous === undefined ? series : joinSeries(previous, series))
+  }
+  return [...bySlot.values()]
+}
+
+function joinSeries(first: PlayerSeries, second: PlayerSeries): PlayerSeries {
+  const joined: PlayerSeries = { ...first }
+  for (const stat of SERIES_STATS) {
+    joined[stat] = [...first[stat], ...second[stat]]
+  }
+  return joined
 }
 
 function mergePoints(existing: TimelinePoint[], incoming: TimelinePoint[]): TimelinePoint[] {

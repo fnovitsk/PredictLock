@@ -504,3 +504,287 @@ footer {
   text-align: center;
   border-radius: 3px;
 }
+
+.player-panel {
+  margin-top: 18px;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--control-border);
+}
+
+.panel-tab {
+  padding: 6px 18px 7px;
+  margin-bottom: -1px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px 4px 0 0;
+}
+
+.panel-tab:hover {
+  color: var(--text);
+}
+
+.panel-tab-on,
+.panel-tab-on:hover {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--control-border);
+  border-bottom-color: var(--background);
+}
+
+.player-panel .toggle-bar {
+  margin-top: 12px;
+}
+
+.scoreboard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+}
+
+.score-table th,
+.score-table td {
+  padding: 4px 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.score-table th {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.score-table th.score-team {
+  font-size: 1.1rem;
+  text-align: left;
+}
+
+.score-team .muted {
+  margin-left: 10px;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.score-row {
+  cursor: pointer;
+}
+
+.score-items-row {
+  display: none;
+}
+
+.score-items-row td {
+  padding-top: 0;
+  padding-left: 48px;
+}
+
+@container (max-width: 1100px) {
+  .score-table .score-items,
+  .score-table .score-items-head {
+    display: none;
+  }
+
+  .score-items-row {
+    display: table-row;
+  }
+
+  .score-row:not(.score-items-row) td {
+    padding-bottom: 2px;
+  }
+}
+
+.score-row:hover {
+  background: var(--control-hover);
+}
+
+.score-row-hidden {
+  opacity: 0.45;
+}
+
+.score-player-inner {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.score-table td.score-player {
+  text-align: left;
+}
+
+.score-portrait {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  background: var(--control);
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.score-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.score-color {
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+}
+
+.score-name {
+  font-weight: 600;
+}
+
+.score-names {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.score-names .score-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-hero {
+  font-size: 0.75em;
+}
+
+.score-best {
+  font-weight: 700;
+  color: #f2c14e;
+}
+
+.scoreboard-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.scoreboard-time {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.scoreboard-time strong {
+  min-width: 80px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard-time input[type='range'] {
+  flex: 1;
+  accent-color: #cfc6b4;
+}
+
+.scoreboard-time .segment {
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+}
+
+.scoreboard-time .segment:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.score-table th.score-abilities-head,
+.score-table th.score-items-head,
+.score-table td.score-abilities,
+.score-table td.score-items {
+  text-align: left;
+}
+
+.ability-list,
+.item-list {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.item-list {
+  flex-wrap: wrap;
+  min-width: 200px;
+}
+
+.ability {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+
+.ability img {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  background: #2a2824;
+  border-radius: 50%;
+}
+
+.ability-locked img {
+  opacity: 0.3;
+}
+
+.ability-pips {
+  display: flex;
+  gap: 2px;
+}
+
+.pip {
+  width: 5px;
+  height: 3px;
+  background: var(--control-border);
+  border-radius: 1px;
+}
+
+.pip-on {
+  background: #f2c14e;
+}
+
+.item {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border: 2px solid;
+  border-radius: 3px;
+}
+
+.item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { fetchModel, type ApiError, type ModelInfo, type Timeline } from './api'
-import type { ChartData } from './charts/probabilityOption'
+import { fetchModel, type ApiError, type DashboardData, type ModelInfo, type Timeline } from './api'
+import { Dashboard } from './components/Dashboard'
 import { LiveHeader } from './components/LiveHeader'
 import { MatchForm } from './components/MatchForm'
-import { MatchHeader } from './components/MatchHeader'
-import { PlayerStatsChart } from './components/PlayerStatsChart'
-import { ProbabilityChart } from './components/ProbabilityChart'
-import { SoulsLeadChart } from './components/SoulsLeadChart'
-import { SwingList } from './components/SwingList'
 import { ErrorMessage, StatusMessage } from './components/StatusMessage'
-import { formatPercent } from './format'
-import { useHeroes } from './hooks/useHeroes'
+import { formatPercent, formatStartTime } from './format'
 import { useLiveCheck, type LiveCheckState } from './hooks/useLiveCheck'
 import { useLiveTimeline, type LiveState, type LiveTimeline } from './hooks/useLiveTimeline'
 import { useMatchRoute } from './hooks/useMatchRoute'
-import { usePlayerToggles } from './hooks/usePlayerToggles'
+import { usePlayerNames } from './hooks/usePlayerNames'
 import { useTimeline, type TimelineState } from './hooks/useTimeline'
-import { playerColors } from './playerColors'
-import { summarizeSwing, swingAt } from './swings'
 
 const LIVE_GAP_S = 5
 const MIN_LIVE_AXIS_S = 60
@@ -106,39 +98,30 @@ function ReplayView({ state, check, onShowLive }: ReplayViewProps) {
 }
 
 function ReplayDashboard({ timeline }: { timeline: Timeline }) {
-  const heroes = useHeroes()
-  const toggles = usePlayerToggles()
-  const kills = useMemo(
-    () => ({ kills: timeline.kills, players: timeline.players, heroes }),
-    [timeline, heroes],
+  const names = usePlayerNames(timeline.match_id)
+  const data = useMemo(
+    () => ({
+      ...timeline,
+      players: timeline.players.map((player) => ({
+        ...player,
+        name: names.get(player.slot) ?? null,
+      })),
+    }),
+    [timeline, names],
   )
-  const colors = useMemo(() => playerColors(timeline.players), [timeline])
-  const swings = useMemo(() => timeline.swings.map(summarizeSwing), [timeline])
-  const [hoverTime, setHoverTime] = useState<number | null>(null)
-  const [focusedSwing, setFocusedSwing] = useState<number | null>(null)
-  const focused = focusedSwing === null ? undefined : swings[focusedSwing]
   return (
-    <>
-      <MatchHeader timeline={timeline} heroes={heroes} colors={colors} toggles={toggles} />
-      <div className="dashboard-top">
-        <div className="dashboard-charts">
-          <ProbabilityChart
-            timeline={timeline}
-            kills={kills}
-            swings={swings}
-            focusTime={focused === undefined ? null : (focused.start_s + focused.end_s) / 2}
-            onAxisTime={setHoverTime}
-          />
-          <SoulsLeadChart data={timeline} />
-        </div>
-        <SwingList
-          swings={swings}
-          active={focusedSwing ?? (hoverTime === null ? null : swingAt(swings, hoverTime))}
-          onFocus={setFocusedSwing}
-        />
-      </div>
-      <PlayerStatsChart timeline={timeline} heroes={heroes} colors={colors} toggles={toggles} />
-    </>
+    <Dashboard data={data} inProgress={false} builds>
+      <p className="muted match-meta">
+        Match {timeline.match_id} · started {formatStartTime(timeline.start_time)}
+      </p>
+      {timeline.leaver_count > 0 && (
+        <p className="note">
+          {timeline.leaver_count === 1 ? 'A player' : `${String(timeline.leaver_count)} players`}{' '}
+          left this match. The model was trained without leaver matches, so read this curve with
+          care.
+        </p>
+      )}
+    </Dashboard>
   )
 }
 
@@ -186,7 +169,11 @@ function LiveView({ state, onOpenReplay }: { state: LiveState; onOpenReplay: () 
         <>
           <LiveHeader live={state.live} connected={state.connected} onOpenReplay={onOpenReplay} />
           {state.live.points.length > 0 ? (
-            <ProbabilityChart timeline={liveChartData(state.live)} />
+            <Dashboard
+              data={liveDashboardData(state.live)}
+              inProgress={state.live.status !== 'ended'}
+              builds={false}
+            />
           ) : (
             <StatusMessage title={waitingTitle(state.live)} text={WAITING_TEXT} />
           )}
@@ -204,13 +191,20 @@ function waitingTitle(live: LiveTimeline): string {
     : 'Waiting for the first data…'
 }
 
-function liveChartData(live: LiveTimeline): ChartData {
+function liveDashboardData(live: LiveTimeline): DashboardData {
   const times = [...live.points, ...live.objectives, ...live.mid_boss].map((item) => item.time_s)
   return {
     duration_s: Math.max(MIN_LIVE_AXIS_S, ...times),
+    winning_team: live.winning_team,
     points: live.points,
     objectives: live.objectives,
     mid_boss: live.mid_boss,
+    players: live.players,
+    kills: live.kills,
+    series_times: live.series_times,
+    player_series: live.player_series,
+    item_events: live.item_events,
+    swings: live.swings,
     gapAfterS: LIVE_GAP_S,
   }
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Timeline } from '../api'
+import type { DashboardData } from '../api'
 import { EChart } from '../charts/EChart'
 import {
   PLAYER_STATS,
@@ -24,7 +24,7 @@ const SHOW_PRESETS: { value: ShowPreset; label: string }[] = [
 ]
 
 interface PlayerStatsChartProps {
-  timeline: Timeline
+  timeline: DashboardData
   heroes: HeroesById
   colors: PlayerColors
   toggles: PlayerToggles
@@ -73,7 +73,7 @@ export function PlayerStatsChart({ timeline, heroes, colors, toggles }: PlayerSt
 }
 
 function visibleLines(
-  timeline: Timeline,
+  timeline: DashboardData,
   heroes: HeroesById,
   colors: PlayerColors,
   hidden: ReadonlySet<number>,
@@ -93,7 +93,7 @@ function visibleLines(
   })
 }
 
-function hiddenFor(timeline: Timeline, preset: ShowPreset): ReadonlySet<number> {
+function hiddenFor(timeline: DashboardData, preset: ShowPreset): ReadonlySet<number> {
   return new Set(
     timeline.players
       .filter((player) => preset === 'none' || (preset !== 'all' && player.team !== preset))

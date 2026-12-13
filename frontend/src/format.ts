@@ -8,6 +8,10 @@ export function formatSouls(souls: number): string {
   return souls >= 10_000 ? `${String(Math.round(souls / 1000))}k` : `${(souls / 1000).toFixed(1)}k`
 }
 
+export function formatCompact(value: number): string {
+  return value < 1000 ? String(value) : formatSouls(value)
+}
+
 export function formatPercent(share: number): string {
   return `${(share * 100).toFixed(0)}%`
 }
