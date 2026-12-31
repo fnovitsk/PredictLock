@@ -58,6 +58,44 @@ def test_the_largest_swings_are_kept_in_time_order_without_overlap() -> None:
     assert not any(first.overlaps(second) for first, second in zip(swings, swings[1:], strict=False))
 
 
+def test_back_to_back_moves_in_one_direction_are_one_swing() -> None:
+    swings = find_swings(flat_with_jumps({100: 0.2, 130: 0.15}))
+
+    assert [(swing.start_s, swing.end_s) for swing in swings] == [(70, 130)]
+    assert swings[0].change == pytest.approx(0.35)
+
+
+def test_a_longer_chain_of_moves_is_one_swing() -> None:
+    swings = find_swings(flat_with_jumps({100: -0.2, 130: -0.15, 160: -0.12}))
+
+    assert [(swing.start_s, swing.end_s) for swing in swings] == [(70, 160)]
+    assert swings[0].change == pytest.approx(-0.47)
+
+
+def test_back_to_back_moves_in_opposite_directions_stay_separate() -> None:
+    swings = find_swings(flat_with_jumps({100: 0.2, 130: -0.15}))
+
+    assert [(swing.start_s, swing.end_s) for swing in swings] == [(70, 100), (100, 130)]
+
+
+def test_moves_with_a_pause_between_them_stay_separate() -> None:
+    swings = find_swings(flat_with_jumps({100: 0.2, 140: 0.15}))
+
+    assert [(swing.start_s, swing.end_s) for swing in swings] == [(70, 100), (110, 140)]
+
+
+def test_moves_are_joined_before_the_largest_are_kept() -> None:
+    single_moves = {50: 0.15, 110: -0.16, 170: 0.17, 230: -0.18, 290: 0.19}
+
+    windows = [
+        (swing.start_s, swing.end_s) for swing in find_swings(flat_with_jumps({**single_moves, 400: 0.12, 430: 0.12}))
+    ]
+
+    assert len(windows) == MAX_SWINGS
+    assert (370, 430) in windows
+    assert (20, 50) not in windows
+
+
 def test_window_holds_events_just_around_it() -> None:
     window = SwingWindow(start_s=100, end_s=120, p_start=0.5, p_end=0.7)
 

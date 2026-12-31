@@ -35,18 +35,35 @@ class SwingWindow:
     def overlaps(self, other: "SwingWindow") -> bool:
         return self.start_s < other.end_s and other.start_s < self.end_s
 
+    def continues(self, earlier: "SwingWindow") -> bool:
+        return self.start_s == earlier.end_s and (self.change > 0) == (earlier.change > 0)
+
     def holds(self, event: TimedEvent) -> bool:
         return self.start_s - EVENT_MARGIN_S <= event.time_s <= self.end_s + EVENT_MARGIN_S
 
 
 def find_swings(points: Sequence[ProbabilityPoint]) -> list[SwingWindow]:
+    joined = _join_back_to_back(_separate_windows(points))
+    largest = sorted(joined, key=lambda window: -abs(window.change))[:MAX_SWINGS]
+    return sorted(largest, key=lambda window: window.start_s)
+
+
+def _separate_windows(points: Sequence[ProbabilityPoint]) -> list[SwingWindow]:
     picked: list[SwingWindow] = []
     for candidate in sorted(_candidates(points), key=lambda window: -abs(window.change)):
         if not any(candidate.overlaps(window) for window in picked):
             picked.append(candidate)
-        if len(picked) == MAX_SWINGS:
-            break
     return sorted(picked, key=lambda window: window.start_s)
+
+
+def _join_back_to_back(windows: Sequence[SwingWindow]) -> list[SwingWindow]:
+    joined: list[SwingWindow] = []
+    for window in windows:
+        if joined and window.continues(joined[-1]):
+            earlier = joined.pop()
+            window = SwingWindow(earlier.start_s, window.end_s, earlier.p_start, window.p_end)
+        joined.append(window)
+    return joined
 
 
 def _candidates(points: Sequence[ProbabilityPoint]) -> list[SwingWindow]:
