@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { fetchModel, type ApiError, type DashboardData, type ModelInfo, type Timeline } from './api'
 import { Dashboard } from './components/Dashboard'
 import { LiveHeader } from './components/LiveHeader'
 import { MatchForm } from './components/MatchForm'
+import { ReplayDashboard } from './components/ReplayDashboard'
 import { ErrorMessage, StatusMessage } from './components/StatusMessage'
-import { formatPercent, formatStartTime } from './format'
+import { formatPercent } from './format'
 import { useLiveCheck, type LiveCheckState } from './hooks/useLiveCheck'
 import { useLiveTimeline, type LiveState, type LiveTimeline } from './hooks/useLiveTimeline'
 import { useMatchRoute } from './hooks/useMatchRoute'
@@ -93,36 +94,13 @@ function ReplayView({ state, check, onShowLive }: ReplayViewProps) {
         <ErrorMessage error={state.error} />
       )
     case 'ready':
-      return <ReplayDashboard key={state.timeline.match_id} timeline={state.timeline} />
+      return <NamedReplayDashboard key={state.timeline.match_id} timeline={state.timeline} />
   }
 }
 
-function ReplayDashboard({ timeline }: { timeline: Timeline }) {
+function NamedReplayDashboard({ timeline }: { timeline: Timeline }) {
   const names = usePlayerNames(timeline.match_id)
-  const data = useMemo(
-    () => ({
-      ...timeline,
-      players: timeline.players.map((player) => ({
-        ...player,
-        name: names.get(player.slot) ?? null,
-      })),
-    }),
-    [timeline, names],
-  )
-  return (
-    <Dashboard data={data} inProgress={false} builds>
-      <p className="muted match-meta">
-        Match {timeline.match_id} · started {formatStartTime(timeline.start_time)}
-      </p>
-      {timeline.leaver_count > 0 && (
-        <p className="note">
-          {timeline.leaver_count === 1 ? 'A player' : `${String(timeline.leaver_count)} players`}{' '}
-          left this match. The model was trained without leaver matches, so read this curve with
-          care.
-        </p>
-      )}
-    </Dashboard>
-  )
+  return <ReplayDashboard timeline={timeline} names={names} />
 }
 
 interface LiveCheckViewProps {

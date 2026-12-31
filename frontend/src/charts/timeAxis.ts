@@ -16,7 +16,12 @@ export function timeAxis(duration_s: number, labelMargin: number | null) {
     axisLabel:
       labelMargin === null
         ? { show: false }
-        : { ...AXIS_LABEL, margin: labelMargin, formatter: (value: number) => formatClock(value) },
+        : {
+            ...AXIS_LABEL,
+            margin: labelMargin,
+            hideOverlap: true,
+            formatter: (value: number) => formatClock(value),
+          },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },

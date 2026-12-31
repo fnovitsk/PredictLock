@@ -8,6 +8,7 @@ export const NEUTRAL = '#9a958b'
 export const LINE_WIDTH = 1.5
 
 export const TOOLTIP_STYLE = {
+  confine: true,
   backgroundColor: 'rgba(22, 21, 19, 0.96)',
   borderColor: '#3a3936',
   padding: [8, 12],

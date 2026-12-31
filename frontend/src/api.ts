@@ -1,4 +1,7 @@
+import { ENDPOINTS, type ObjectiveAsset } from './endpoints'
 import type { Team } from './teams'
+
+export type { ObjectiveAsset } from './endpoints'
 
 export interface TimelinePoint {
   time_s: number
@@ -199,39 +202,35 @@ const KNOWN_CODES = new Set<string>([
 ])
 
 export function fetchTimeline(matchId: number, signal?: AbortSignal): Promise<Timeline> {
-  return getJson<Timeline>(`/api/matches/${String(matchId)}/timeline`, signal)
+  return getJson<Timeline>(ENDPOINTS.timeline(matchId), signal)
 }
 
 export function fetchLiveCheck(matchId: number, signal?: AbortSignal): Promise<LiveCheck> {
   return getJson<LiveCheck>(`/api/matches/${String(matchId)}/live`, signal)
 }
 
-export type ObjectiveAsset = 'guardian' | 'walker' | 'mid_boss' | `patron_${Team}`
-
 export function objectiveAssetUrl(asset: ObjectiveAsset): string {
-  return `/api/assets/objectives/${asset}`
+  return ENDPOINTS.objective(asset)
 }
 
 export function heroPortraitUrl(heroId: number): string {
-  return `/api/assets/heroes/${String(heroId)}/portrait`
+  return ENDPOINTS.heroPortrait(heroId)
 }
 
 export function fetchHeroes(signal?: AbortSignal): Promise<Hero[]> {
-  return getJson<Hero[]>('/api/heroes', signal)
+  return getJson<Hero[]>(ENDPOINTS.heroes, signal)
 }
-
-const ITEM_ART_VERSION = 'shop'
 
 export function fetchPlayerNames(matchId: number, signal?: AbortSignal): Promise<PlayerName[]> {
   return getJson<PlayerName[]>(`/api/matches/${String(matchId)}/names`, signal)
 }
 
 export function itemImageUrl(itemId: number): string {
-  return `/api/assets/items/${String(itemId)}?art=${ITEM_ART_VERSION}`
+  return ENDPOINTS.itemImage(itemId)
 }
 
 export function fetchItems(signal?: AbortSignal): Promise<Item[]> {
-  return getJson<Item[]>('/api/items', signal)
+  return getJson<Item[]>(ENDPOINTS.items, signal)
 }
 
 export function liveSocketUrl(matchId: number): string {
@@ -245,7 +244,7 @@ export function errorFromDetail(detail: ErrorDetail, status = 0): ApiError {
 }
 
 export function fetchModel(signal?: AbortSignal): Promise<ModelInfo> {
-  return getJson<ModelInfo>('/api/model', signal)
+  return getJson<ModelInfo>(ENDPOINTS.model, signal)
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {

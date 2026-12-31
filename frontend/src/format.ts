@@ -24,3 +24,7 @@ export function formatAgo(milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000))
   return seconds < 60 ? `${String(seconds)} s ago` : `${String(Math.floor(seconds / 60))} min ago`
 }
+
+export function formatKills(kills: number): string {
+  return `${String(kills)} ${kills === 1 ? 'kill' : 'kills'}`
+}

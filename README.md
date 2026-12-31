@@ -1,5 +1,7 @@
 # PredictLock
 
+**[Open the live demo](https://fnovitsk.github.io/PredictLock/)**: six real matches in the full dashboard, with nothing to install.
+
 A local web app that predicts Deadlock match outcomes and shows how win probability shifts between Hidden King and Archmother over a match. It can replay a finished match, follow a live match by ID, or follow your own current game on a second monitor. Data comes from the community [deadlock-api](https://api.deadlock-api.com/docs).
 
 ![Replay dashboard for match 143507762](docs/screenshots/replay-dashboard.jpg)
@@ -191,6 +193,22 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. The dev server passes `/api` requests to the backend at `127.0.0.1:8000`.
+
+## Demo site
+
+The [live demo](https://fnovitsk.github.io/PredictLock/) is the same dashboard built without a backend. It reads static files from `frontend/demo/`, shows hero names instead of player names, and has no match lookup or live mode. A push to `main` that changes `frontend/` deploys it to GitHub Pages.
+
+To refresh its data, for example after promoting a new model, run this from the `backend` folder:
+
+```powershell
+.venv\Scripts\python -m predictlock.demo 143507762 143449810 140885801 139895750 140242907 143787450
+```
+
+The matches on the landing page are listed in `frontend/src/demo/featured.ts`. To run the demo locally, from the `frontend` folder:
+
+```powershell
+npm run dev:demo
+```
 
 ## Notebooks
 

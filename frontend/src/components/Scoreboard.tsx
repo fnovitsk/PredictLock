@@ -16,7 +16,7 @@ import {
   type OwnedItem,
 } from '../builds'
 import { nearestIndex } from '../charts/timeAxis'
-import { formatClock, formatCompact, formatSouls } from '../format'
+import { formatClock, formatCompact, formatKills, formatSouls } from '../format'
 import type { HeroesById } from '../hooks/useHeroes'
 import { useItems, type ItemsById } from '../hooks/useItems'
 import type { PlayerToggles } from '../hooks/usePlayerToggles'
@@ -181,11 +181,13 @@ function TeamTable({
           <th className="score-team" style={{ color: TEAM_COLORS[team] }}>
             {TEAM_NAMES[team]}
             <span className="muted">
-              {String(kills)} kills · {formatSouls(souls)} souls
+              {formatKills(kills)} · {formatSouls(souls)} souls
             </span>
           </th>
           {build && <th className="score-abilities-head">Abilities</th>}
-          <th title="Kills / deaths / assists">K/D/A</th>
+          <th className="score-kda-head" title="Kills / deaths / assists">
+            K/D/A
+          </th>
           {STAT_COLUMNS.map((column) => (
             <th key={column.stat} title={column.title}>
               {column.label}

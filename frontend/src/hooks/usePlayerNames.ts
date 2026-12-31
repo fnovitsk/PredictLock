@@ -3,7 +3,7 @@ import { fetchPlayerNames } from '../api'
 
 export type NamesBySlot = ReadonlyMap<number, string>
 
-const NO_NAMES: NamesBySlot = new Map()
+export const NO_NAMES: NamesBySlot = new Map()
 
 export function usePlayerNames(matchId: number): NamesBySlot {
   const [names, setNames] = useState<{ matchId: number; names: NamesBySlot } | null>(null)

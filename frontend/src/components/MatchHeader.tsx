@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { heroPortraitUrl, type DashboardData, type Player } from '../api'
-import { formatClock, formatSouls } from '../format'
+import { formatClock, formatKills, formatSouls } from '../format'
 import type { HeroesById } from '../hooks/useHeroes'
 import type { PlayerToggles } from '../hooks/usePlayerToggles'
 import type { PlayerColors } from '../playerColors'
@@ -80,7 +80,7 @@ function TeamSide({ team, players, heroes, colors, toggles }: TeamSideProps) {
       <div className="team-title" style={{ color: TEAM_COLORS[team] }}>
         {TEAM_NAMES[team]}
         <span className="muted">
-          {String(sum(members, 'kills'))} kills · {formatSouls(sum(members, 'net_worth'))} souls
+          {formatKills(sum(members, 'kills'))} · {formatSouls(sum(members, 'net_worth'))} souls
         </span>
       </div>
       <div className="portraits">

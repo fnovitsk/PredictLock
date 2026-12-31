@@ -1,4 +1,5 @@
 import type { Swing } from './api'
+import { formatKills } from './format'
 import { objectiveName } from './markers'
 import { TEAM_NAMES, Team, opponent } from './teams'
 
@@ -40,7 +41,6 @@ function teamEvents(swing: Swing, team: Team): string[] {
     .filter((boss) => boss.team_claimed === team)
     .map(() => `${name} claimed the Mid Boss`)
   const kills = swing.kills[team]
-  const killText =
-    kills === 0 ? [] : [`${name} got ${String(kills)} ${kills === 1 ? 'kill' : 'kills'}`]
+  const killText = kills === 0 ? [] : [`${name} got ${formatKills(kills)}`]
   return [...objectives, ...bosses, ...killText]
 }
