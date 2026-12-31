@@ -1,3 +1,5 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -38,6 +40,13 @@ class FakeProfiles:
         return {100: "Alpha", 300: "Gamma"}
 
 
+class SlowProfiles(FakeProfiles):
+    def steam_names(self, account_ids: list[int]) -> dict[int, str]:
+        names = super().steam_names(account_ids)
+        time.sleep(0.05)
+        return names
+
+
 def test_names_are_fetched_once_per_match_and_kept_on_disk(tmp_path: Path) -> None:
     profiles = FakeProfiles()
     cache = PlayerNameCache(source=profiles, paths=DataPaths(tmp_path))
@@ -48,6 +57,17 @@ def test_names_are_fetched_once_per_match_and_kept_on_disk(tmp_path: Path) -> No
     assert first == second == {1: "Alpha", 3: "Gamma"}
     assert profiles.asked == [[100, 200, 300]]
     assert cache.names_file(1).exists()
+
+
+def test_parallel_first_requests_fetch_the_names_once(tmp_path: Path) -> None:
+    profiles = SlowProfiles()
+    cache = PlayerNameCache(source=profiles, paths=DataPaths(tmp_path))
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: cache.names(1, ACCOUNTS), range(12)))
+
+    assert results == [{1: "Alpha", 3: "Gamma"}] * 12
+    assert len(profiles.asked) == 1
 
 
 def test_a_failed_lookup_is_not_cached(tmp_path: Path) -> None:
